@@ -87,7 +87,7 @@ router.post('/orders', async (req, res) => {
 
     res.status(201).json({
       order: result.rows[0],
-      whatsappUrl: `https://wa.me/${process.env.WHATSAPP_NUMBER}?text=${whatsappText}`,
+      whatsappUrl: `https://wa.me/${(process.env.WHATSAPP_NUMBER || '254725545747')}?text=${whatsappText}`,
     });
   } catch (err) {
     console.error(err);
