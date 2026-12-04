@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SparkleFresh Admin Dashboard</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <style>
+    body { padding-bottom: 30px; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+    .stat-card { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 10px; text-align: center; }
+    .stat-card strong { display: block; font-size: 1.15rem; color: var(--blue-dark); }
+    .stat-card small { font-size: 0.72rem; color: var(--muted); }
+    .order-card { background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+    .order-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .badge { padding: 3px 9px; border-radius: 12px; font-size: 0.74rem; font-weight: 700; background: var(--blue-light); color: var(--blue-dark); }
+    .items-summary { font-size: 0.84rem; color: var(--text); background: #f8fbff; padding: 8px 10px; border-radius: 8px; margin: 8px 0; }
+    .action-row { display: flex; gap: 8px; margin-top: 8px; align-items: center; }
+    .btn-sm { padding: 8px 12px; border-radius: 9px; border: none; font-weight: 700; font-size: 0.82rem; cursor: pointer; background: var(--blue-main); color: #fff; }
+    .btn-green { background: var(--green-main); }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <h1>SPARKLE<span>FRESH</span> ADMIN</h1>
+        <p>Weigh-In & Order Board</p>
+      </div>
+      <a href="/" class="admin-link">Customer View</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="login-card" class="card">
+      <div class="card-title"><span>🔒 Staff Access</span></div>
+      <div id="pin-err" class="error-msg hidden"></div>
+      <div class="form-group">
+        <label for="pin-input">Enter Staff PIN</label>
+        <input type="password" id="pin-input" inputmode="numeric" placeholder="••••" />
+      </div>
+      <button id="login-btn" class="btn-primary" style="width:100%;">Unlock Dashboard</button>
+    </div>
+
+    <div id="dashboard" class="hidden">
+      <div class="stats">
+        <div class="stat-card"><strong id="st-total">0</strong><small>Total Orders</small></div>
+        <div class="stat-card"><strong id="st-active">0</strong><small>Active</small></div>
+        <div class="stat-card"><strong id="st-rev">Ksh 0</strong><small>Total Value</small></div>
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <strong style="font-size:0.95rem;">Recent Orders</strong>
+        <button id="refresh-btn" class="btn-sm">↻ Refresh</button>
+      </div>
+      <div id="orders-container"></div>
+    </div>
+  </main>
+
+  <script>
+    const STATUSES = ['PENDING_PICKUP','PICKED_UP','WASHING','DRYING_IRONING','OUT_FOR_DELIVERY','DELIVERED','CANCELLED'];
+    let adminPin = sessionStorage.getItem('sf_admin_pin') || '';
+
+    async function loadOrders() {
+      const res = await fetch('/api/admin/orders', { headers: { 'x-admin-pin': adminPin } });
+      if (!res.ok) {
+        sessionStorage.removeItem('sf_admin_pin');
+        document.getElementById('dashboard').classList.add('hidden');
+        document.getElementById('login-card').classList.remove('hidden');
+        document.getElementById('pin-err').textContent = 'Invalid PIN. Try again.';
+        document.getElementById('pin-err').classList.remove('hidden');
+        return;
+      }
+      const { orders } = await res.json();
+      document.getElementById('login-card').classList.add('hidden');
+      document.getElementById('dashboard').classList.remove('hidden');
+
+      document.getElementById('st-total').textContent = orders.length;
+      document.getElementById('st-active').textContent = orders.filter(o => !['DELIVERED','CANCELLED'].includes(o.status)).length;
+      document.getElementById('st-rev').textContent = `Ksh ${orders.filter(o => o.status !== 'CANCELLED').reduce((s, o) => s + o.final_total, 0).toLocaleString()}`;
+
+      const container = document.getElementById('orders-container');
+      if (!orders.length) {
+        container.innerHTML = '<div class="card">No orders yet. Share your link in hostel WhatsApp groups!</div>';
+        return;
+      }
+
+      container.innerHTML = orders.map(o => {
+        const parts = [];
+        const kgShown = o.actual_kg !== null ? `${o.actual_kg}kg (actual)` : `${o.estimated_kg}kg (est)`;
+        if (Number(o.estimated_kg) > 0 || o.actual_kg !== null) parts.push(`Clothes: ${kgShown}`);
+        if (o.ironing_pieces) parts.push(`Ironing: ${o.ironing_pieces} pcs`); if (o.duvets) parts.push(`Duvets: ${o.duvets}`);
+        if (o.blankets) parts.push(`Blankets: ${o.blankets}`);
+        if (o.suits) parts.push(`Suits: ${o.suits}`);
+        if (o.coats_jackets) parts.push(`Coats: ${o.coats_jackets}`);
+        if (o.bedsheets) parts.push(`Bedsheets: ${o.bedsheets}`);
+        if (o.bed_covers) parts.push(`Bed Covers: ${o.bed_covers}`);
+        if (o.white_shoes) parts.push(`White Shoes: ${o.white_shoes}`);
+        if (o.coloured_shoes) parts.push(`Coloured Shoes: ${o.coloured_shoes}`);
+        if (Number(o.carpet_sqft) > 0) parts.push(`Carpet: ${o.carpet_sqft}ft²`);
+
+        return `
+          <div class="order-card">
+            <div class="order-head">
+              <strong>${o.order_code} • ${o.customer_name}</strong>
+              <span class="badge">${o.status.replace(/_/g, ' ')}</span>
+            </div>
+            <div style="font-size:0.83rem; color:var(--muted);">
+              📍 ${o.hostel_or_building}, Rm ${o.room_number} • ⏰ ${o.pickup_window}<br/>
+              📞 <a href="https://wa.me/${o.phone}" target="_blank">${o.phone}</a> • Bill: <strong>Ksh ${o.final_total}</strong>
+            </div>
+            <div class="items-summary">${parts.join(' • ') || 'No items'}${o.notes ? `<br/><em>Note: ${o.notes}</em>` : ''}</div>
+            <div class="action-row">
+              <input type="number" step="0.1" min="0" id="kg-${o.id}" placeholder="Scale kg" value="${o.actual_kg ?? o.estimated_kg}" style="padding:7px 10px; font-size:0.9rem;" />
+              <button class="btn-sm btn-green" onclick="saveWeight(${o.id})">Save Weight</button>
+            </div>
+            <div class="action-row">
+              <select id="st-${o.id}" style="padding:7px 10px; font-size:0.88rem;">
+                ${STATUSES.map(s => `<option value="${s}" ${s === o.status ? 'selected' : ''}>${s.replace(/_/g, ' ')}</option>`).join('')}
+              </select>
+              <button class="btn-sm" onclick="saveStatus(${o.id})">Update</button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    window.saveWeight = async (id) => {
+      const actualKg = Number(document.getElementById(`kg-${id}`).value);
+      await fetch(`/api/admin/orders/${id}/weigh-in`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', 'x-admin-pin': adminPin },
+        body: JSON.stringify({ actualKg })
+      });
+      loadOrders();
+    };
+
+    window.saveStatus = async (id) => {
+      const status = document.getElementById(`st-${id}`).value;
+      await fetch(`/api/admin/orders/${id}/status`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', 'x-admin-pin': adminPin },
+        body: JSON.stringify({ status })
+      });
+      loadOrders();
+    };
+
+    document.getElementById('login-btn').addEventListener('click', () => {
+      adminPin = document.getElementById('pin-input').value.trim();
+      sessionStorage.setItem('sf_admin_pin', adminPin);
+      loadOrders();
+    });
+    document.getElementById('refresh-btn').addEventListener('click', loadOrders);
+    if (adminPin) loadOrders();
+  </script>
+</body>
+</html>

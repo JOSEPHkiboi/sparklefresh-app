@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SparkleFresh Laundry Services | We Pick. We Clean. We Deliver.</title>
+  <meta property="og:title" content="SparkleFresh Laundry — Ksh 69/kg • FREE Ironing in Jan" />
+  <meta property="og:description" content="We Pick. We Clean. We Deliver in 24-48 hrs. Free pickup <title>SparkleFresh Laundry Services | We Pick. We Clean. We Deliver.</title> delivery on orders Ksh 250+. Book online or WhatsApp 0725 545 747." />
+  <meta property="og:type" content="website" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <h1>SPARKLE<span>FRESH</span></h1>
+        <p>We Pick. We Clean. We Deliver. • 0725 545 747</p>
+      </div>
+      <a href="/admin.html" class="admin-link">Staff</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="perks">
+      <div class="perk-badge">🚚 Free Delivery (≥ Ksh 250)</div>
+      <div class="perk-badge" id="ironing-perk-badge">👔 FREE Ironing (Jan Promo)</div>
+      <div class="perk-badge">⏱️ 24–48 Hr Turnaround</div>
+      <div class="perk-badge">⚖️ Digital Scale Weighing</div>
+    </section>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="book">1. Book & Calculate</button>
+      <button class="tab-btn" data-tab="track">2. Track Order</button>
+    </div>
+
+    <div id="tab-book">
+      <div id="order-success" class="card hidden">
+        <div class="card-title">
+          <span>✅ Pickup Scheduled!</span>
+          <span class="pill" id="res-code">SF-000</span>
+        </div>
+        <p style="font-size:0.9rem; line-height:1.5;">
+          Save your tracking code <strong id="res-code-text">SF-000</strong>. We weigh regular clothes on our digital scale at pickup and confirm your exact bill.
+        </p>
+        <a id="res-whatsapp" href="#" target="_blank" class="btn-whatsapp">
+          📲 Send Order on WhatsApp (0725 545 747)
+        </a>
+        <button id="new-order-btn" class="tab-btn" style="width:100%; margin-top:10px; background:#eef3fa;">
+          + Place Another Order
+        </button>
+      </div>
+
+      <form id="booking-form">
+        <div class="card">
+          <div class="card-title">
+            <span>👕 Regular Clothes (By Weight)</span>
+            <span class="pill">Ksh 69 / kg</span>
+          </div>
+          <div class="kg-presets">
+            <button type="button" class="chip" data-kg="0">0 kg</button>
+            <button type="button" class="chip" data-kg="3">~3 kg (1 Basket)</button>
+            <button type="button" class="chip" data-kg="5">~5 kg (Full Bag)</button>
+            <button type="button" class="chip" data-kg="8">~8 kg (2 Bags)</button>
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label for="estimatedKg">Estimated Weight (kg) — weighed accurately at pickup</label>
+            <input type="number" id="estimatedKg" min="0" max="100" step="0.5" value="0" />
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>👔 Steam Ironing Service</span>
+            <span class="pill" id="ironing-pill">FREE in Jan</span>
+          </div>
+          <div class="item-row" style="padding:4px 0;">
+            <div class="item-info">
+              <strong>Shirts, Trousers & Dresses to Iron</strong>
+              <small id="ironing-rate-label">Ksh 0 (January Launch Promo • Ksh 20/pc from Feb)</small>
+            </div>
+            <div class="stepper">
+              <button type="button" class="step-btn" onclick="updateCount('ironingPieces', -1)">−</button>
+              <span class="step-val" id="val-ironingPieces">0</span>
+              <button type="button" class="step-btn" onclick="updateCount('ironingPieces', 1)">+</button>
+            </div>
+          </div>
+          <div class="rule-note" id="ironing-promo-note">
+            🎉 <strong>January Grand Opening Offer:</strong> Enjoy FREE steam ironing with any paid wash (max 15 pcs/order). Standard rate of Ksh 20/pc begins Feb 1.
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>🛏️ Bulky Items, Bedding & Shoes</span>
+            <span class="pill">Per Item</span>
+          </div>
+          <div id="items-list"></div>
+          <div class="form-group" style="margin-top:12px; margin-bottom:0;">
+            <label for="carpetSqFt">Carpets (Ksh 20 / ft² — enter sq. feet)</label>
+            <input type="number" id="carpetSqFt" min="0" max="500" step="1" value="0" />
+          </div>
+          <div class="rule-note" id="delivery-hint">
+            Add <strong>Ksh 250+</strong> of laundry to unlock <strong>FREE Pick-Up & Delivery</strong>.
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>📍 Hostel / Home Pick-Up Details</span>
+          </div>
+          <div id="form-error" class="error-msg hidden"></div>
+          <div class="form-group">
+            <label for="customerName">Your Name</label>
+            <input type="text" id="customerName" placeholder="e.g. Brian Kamau" required />
+          </div>
+          <div class="form-group">
+            <label for="phone">WhatsApp / M-Pesa Phone Number</label>
+            <input type="tel" id="phone" placeholder="e.g. 0712 345 678" required />
+          </div>
+          <div class="row-2">
+            <div class="form-group">
+              <label for="hostelOrBuilding">Hostel / Apartment / Court</label>
+              <input type="text" id="hostelOrBuilding" placeholder="e.g. Sunrise Hostels" required />
+            </div>
+            <div class="form-group">
+              <label for="roomNumber">Room / House No.</label>
+              <input type="text" id="roomNumber" placeholder="e.g. B12" required />
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="pickupWindow">Preferred Pick-Up Time</label>
+            <select id="pickupWindow">
+              <option value="As Soon As Possible">As Soon As Possible</option>
+              <option value="Morning (8:00 AM - 11:00 AM)">Morning (8:00 AM - 11:00 AM)</option>
+              <option value="Afternoon (1:00 PM - 4:00 PM)">Afternoon (1:00 PM - 4:00 PM)</option>
+              <option value="Evening (5:00 PM - 7:30 PM)">Evening (5:00 PM - 7:30 PM)</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label for="notes">Special Instructions (Optional)</label>
+            <input type="text" id="notes" placeholder="e.g. Wash white sneakers separately, call at gate" />
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <div id="tab-track" class="hidden">
+      <div class="card">
+        <div class="card-title"><span>🔍 Check Laundry Progress</span></div>
+        <div class="row-2" style="grid-template-columns: 2fr 1fr;">
+          <input type="text" id="track-code-input" placeholder="Enter code e.g. SF-104" style="text-transform:uppercase;" />
+          <button type="button" id="track-btn" class="btn-primary">Track</button>
+        </div>
+        <div id="track-error" class="error-msg hidden" style="margin-top:10px;"></div>
+        <div id="track-result" class="hidden" style="margin-top:16px;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <strong id="tr-customer" style="font-size:1.05rem;"></strong>
+            <span class="pill" id="tr-payment">UNPAID</span>
+          </div>
+          <p id="tr-meta" style="font-size:0.84rem; color:var(--muted); margin-top:4px;"></p>
+          <p id="tr-bill" style="font-size:0.95rem; font-weight:700; color:var(--blue-dark); margin-top:8px;"></p>
+          <div class="status-steps" id="tr-steps"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <div class="sticky-bar" id="sticky-checkout">
+    <div class="sticky-inner">
+      <div class="total-box">
+        <small id="delivery-label">Delivery: FREE</small>
+        <strong id="grand-total">Ksh 0</strong>
+      </div>
+      <button type="submit" form="booking-form" id="submit-btn" class="btn-primary">
+        Book Pickup →
+      </button>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
