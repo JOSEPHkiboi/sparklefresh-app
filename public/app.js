@@ -333,9 +333,31 @@ document.getElementById('booking-form').addEventListener('submit', async (e) => 
 
     const waDigits = String(cfg.whatsappNumber || '254793768322').replace(/\D/g, '');
     const encodedMsg = encodeURIComponent(lastWhatsappMessage);
+    const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+
     const waBtn = document.getElementById('res-whatsapp');
-    waBtn.href = `https://wa.me/${waDigits}?text=${encodedMsg}`;
+    waBtn.removeAttribute('target');
     waBtn.onclick = null;
+    waBtn.href = isMobile
+      ? `whatsapp://send?phone=${waDigits}&text=${encodedMsg}`
+      : `https://web.whatsapp.com/send?phone=${waDigits}&text=${encodedMsg}`;
+
+    const shareBtn = document.getElementById('share-whatsapp-btn');
+    if (shareBtn) {
+      shareBtn.onclick = async () => {
+        if (navigator.share) {
+          try {
+            await navigator.share({
+              title: `Laundry Express Order ${data.order.order_code}`,
+              text: lastWhatsappMessage,
+            });
+            return;
+          } catch (_) {}
+        }
+        window.location.href = `whatsapp://send?phone=${waDigits}&text=${encodedMsg}`;
+      };
+    }
+
     document.getElementById('booking-form').classList.add('hidden');
     document.getElementById('sticky-checkout').classList.add('hidden');
     document.getElementById('order-success').classList.remove('hidden');
