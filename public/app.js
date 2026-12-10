@@ -333,23 +333,9 @@ document.getElementById('booking-form').addEventListener('submit', async (e) => 
 
     const waDigits = String(cfg.whatsappNumber || '254793768322').replace(/\D/g, '');
     const encodedMsg = encodeURIComponent(lastWhatsappMessage);
-    const waWebUrl = `https://api.whatsapp.com/send?phone=${waDigits}&text=${encodedMsg}`;
-    const waAppUrl = `whatsapp://send?phone=${waDigits}&text=${encodedMsg}`;
-
     const waBtn = document.getElementById('res-whatsapp');
-    waBtn.href = waWebUrl;
-    waBtn.onclick = (ev) => {
-      ev.preventDefault();
-      if (/Android/i.test(navigator.userAgent)) {
-        window.location.href = waAppUrl;
-        setTimeout(() => {
-          if (!document.hidden) window.location.href = waWebUrl;
-        }, 900);
-      } else {
-        window.location.href = waWebUrl;
-      }
-    };
-
+    waBtn.href = `https://wa.me/${waDigits}?text=${encodedMsg}`;
+    waBtn.onclick = null;
     document.getElementById('booking-form').classList.add('hidden');
     document.getElementById('sticky-checkout').classList.add('hidden');
     document.getElementById('order-success').classList.remove('hidden');
