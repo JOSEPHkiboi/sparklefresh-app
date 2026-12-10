@@ -172,7 +172,7 @@ document.getElementById('booking-form').addEventListener('submit', async (e) => 
     localStorage.setItem('le_last_code', data.order.order_code);
     document.getElementById('res-code').textContent = data.order.order_code;
     document.getElementById('res-code-text').textContent = data.order.order_code;
-    document.getElementById('res-whatsapp').href = data.whatsappUrl;
+    document.getElementById('res-whatsapp').href = (data.whatsappUrl || '').replace('https://wa.me/', 'https://api.whatsapp.com/send?phone=').replace('?text=', '&text=');
 
     document.getElementById('booking-form').classList.add('hidden');
     document.getElementById('sticky-checkout').classList.add('hidden');
@@ -202,7 +202,7 @@ const ORDERED_STAGES = [
   { key: 'PENDING_PICKUP', label: '1. Pickup Scheduled' },
   { key: 'PICKED_UP', label: '2. Collected & Weighed' },
   { key: 'WASHING', label: '3. Washing in Machine' },
-  { key: 'DRYING_IRONing', label: '4. Drying & Ironing' },
+  { key: 'DRYING_IRONING', label: '4. Drying & Ironing' },
   { key: 'OUT_FOR_DELIVERY', label: '5. Out for Delivery' },
   { key: 'DELIVERED', label: '6. Delivered' },
 ];
