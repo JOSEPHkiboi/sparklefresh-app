@@ -1,8 +1,8 @@
 let cfg = {
   businessName: 'LAUNDRY EXPRESS',
   tagline: 'Fast, Fresh & Spotless Care.',
-  phoneDisplay: '0725 545 747',
-  whatsappNumber: '254725545747',
+  phoneDisplay: '0793 768 322',
+  whatsappNumber: '254793768322',
   regularPerKg: 80,
   ironingPerPiece: 100,
   freeDeliveryMinKg: 6,
@@ -347,7 +347,7 @@ document.getElementById('booking-form').addEventListener('submit', async (e) => 
     const previewEl = document.getElementById('res-whatsapp-preview');
     if (previewEl) previewEl.textContent = lastWhatsappMessage;
 
-    const waDigits = String(cfg.whatsappNumber || '254725545747').replace(/\D/g, '');
+    const waDigits = String(cfg.whatsappNumber || '254793768322').replace(/\D/g, '');
     const encodedMsg = encodeURIComponent(lastWhatsappMessage);
     const waOfficialUrl = `https://api.whatsapp.com/send/?phone=${waDigits}&text=${encodedMsg}&type=phone_number&app_absent=0`;
 
