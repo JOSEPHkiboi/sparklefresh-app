@@ -24,6 +24,22 @@ const DEFAULT_ITEM_WEIGHTS = {
 const state = { estimatedKg: 0, ironingPieces: 0, items: {} };
 const kgInput = document.getElementById('estimatedKg');
 let lastWhatsappMessage = '';
+function copyTextSync(text) {
+  if (!text) return;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).catch(() => {});
+  }
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.setAttribute('readonly', '');
+  ta.style.position = 'fixed';
+  ta.style.left = '-9999px';
+  document.body.appendChild(ta);
+  ta.select();
+  ta.setSelectionRange(0, text.length);
+  try { document.execCommand('copy'); } catch (_) {}
+  document.body.removeChild(ta);
+}
 
 function renderCatalog() {
   document.getElementById('brand-subtitle').textContent = `${cfg.tagline} • ${cfg.phoneDisplay}`;
@@ -333,25 +349,19 @@ document.getElementById('booking-form').addEventListener('submit', async (e) => 
 
     const waDigits = String(cfg.whatsappNumber || '254793768322').replace(/\D/g, '');
     const encodedMsg = encodeURIComponent(lastWhatsappMessage);
-    const waWebUrl = `https://api.whatsapp.com/send?phone=${waDigits}&text=${encodedMsg}`;
-    const waIntentUrl = `intent://send?phone=${waDigits}&text=${encodedMsg}#Intent;scheme=whatsapp;package=com.whatsapp;S.browser_fallback_url=${encodeURIComponent(waWebUrl)};end`;
-
-    if (navigator.clipboard && lastWhatsappMessage) {
-      navigator.clipboard.writeText(lastWhatsappMessage).catch(() => {});
-    }
+    const waOfficialUrl = `https://api.whatsapp.com/send/?phone=${waDigits}&text=${encodedMsg}&type=phone_number&app_absent=0`;
 
     const waBtn = document.getElementById('res-whatsapp');
     waBtn.removeAttribute('target');
-    waBtn.href = /Android/i.test(navigator.userAgent) ? waIntentUrl : waWebUrl;
+    waBtn.href = waOfficialUrl;
     waBtn.onclick = () => {
-      if (navigator.clipboard && lastWhatsappMessage) {
-        navigator.clipboard.writeText(lastWhatsappMessage).catch(() => {});
-      }
+      copyTextSync(lastWhatsappMessage);
     };
 
     const shareBtn = document.getElementById('share-whatsapp-btn');
     if (shareBtn) {
       shareBtn.onclick = async () => {
+        copyTextSync(lastWhatsappMessage);
         if (navigator.share) {
           try {
             await navigator.share({
@@ -361,7 +371,7 @@ document.getElementById('booking-form').addEventListener('submit', async (e) => 
             return;
           } catch (_) {}
         }
-        window.location.href = waWebUrl;
+        window.location.href = waOfficialUrl;
       };
     }
 
@@ -383,7 +393,7 @@ if (copyBtn) {
   copyBtn.addEventListener('click', async () => {
     if (!lastWhatsappMessage) return;
     try {
-      await navigator.clipboard.writeText(lastWhatsappMessage);
+      copyTextSync(lastWhatsappMessage);
       copyBtn.textContent = '✅ Copied! Paste in WhatsApp';
       setTimeout(() => { copyBtn.textContent = '📋 Copy Order Details'; }, 2500);
     } catch {
