@@ -3,67 +3,206 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SparkleFresh Admin Dashboard</title>
+  <title>LAUNDRY EXPRESS | Staff & Accounts</title>
   <link rel="stylesheet" href="/styles.css" />
   <style>
     body { padding-bottom: 30px; }
-    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+    .stats-4 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px; }
     .stat-card { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 10px; text-align: center; }
-    .stat-card strong { display: block; font-size: 1.15rem; color: var(--blue-dark); }
-    .stat-card small { font-size: 0.72rem; color: var(--muted); }
+    .stat-card strong { display: block; font-size: 1.05rem; color: var(--blue-dark); }
+    .stat-card small { font-size: 0.74rem; color: var(--muted); }
+    .c-green { color: #15803d !important; }
+    .c-red { color: #dc2626 !important; }
     .order-card { background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
-    .order-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
-    .badge { padding: 3px 9px; border-radius: 12px; font-size: 0.74rem; font-weight: 700; background: var(--blue-light); color: var(--blue-dark); }
+    .order-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; gap: 6px; }
+    .badge { padding: 3px 9px; border-radius: 12px; font-size: 0.72rem; font-weight: 700; background: var(--blue-light); color: var(--blue-dark); }
+    .badge-paid { background: #dcfce7; color: #166534; }
+    .badge-unpaid { background: #fef3c7; color: #92400e; }
     .items-summary { font-size: 0.84rem; color: var(--text); background: #f8fbff; padding: 8px 10px; border-radius: 8px; margin: 8px 0; }
-    .action-row { display: flex; gap: 8px; margin-top: 8px; align-items: center; }
+    .action-row { display: flex; gap: 8px; margin-top: 8px; align-items: center; flex-wrap: wrap; }
     .btn-sm { padding: 8px 12px; border-radius: 9px; border: none; font-weight: 700; font-size: 0.82rem; cursor: pointer; background: var(--blue-main); color: #fff; }
     .btn-green { background: var(--green-main); }
+    .btn-red { background: #dc2626; }
+    .pnl-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; margin-top: 8px; }
+    .pnl-table th, .pnl-table td { padding: 8px 4px; border-bottom: 1px solid var(--border); text-align: right; }
+    .pnl-table th:first-child, .pnl-table td:first-child { text-align: left; font-weight: 700; }
+    .period-pills { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 12px; }
+    .period-btn { padding: 9px 4px; border-radius: 9px; border: 1px solid var(--border); background: #fff; font-weight: 700; font-size: 0.8rem; cursor: pointer; }
+    .period-btn.active { background: var(--blue-main); color: #fff; border-color: var(--blue-main); }
+    .sync-note { background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; font-size: 0.8rem; padding: 8px 10px; border-radius: 10px; margin-bottom: 12px; }
   </style>
 </head>
 <body>
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand">
-        <h1>SPARKLE<span>FRESH</span> ADMIN</h1>
-        <p>Weigh-In & Order Board</p>
+        <h1>LAUNDRY <span>EXPRESS</span></h1>
+        <p>Orders, Weigh-In & Profit/Loss Ledger</p>
       </div>
-      <a href="/" class="admin-link">Customer View</a>
+      <a href="/" class="admin-link">Customer Site</a>
     </div>
   </header>
 
   <main class="container">
     <div id="login-card" class="card">
-      <div class="card-title"><span>🔒 Staff Access</span></div>
+      <div class="card-title"><span>🔒 Staff & Accounts Access</span></div>
       <div id="pin-err" class="error-msg hidden"></div>
       <div class="form-group">
         <label for="pin-input">Enter Staff PIN</label>
         <input type="password" id="pin-input" inputmode="numeric" placeholder="••••" />
       </div>
-      <button id="login-btn" class="btn-primary" style="width:100%;">Unlock Dashboard</button>
+      <button type="button" id="login-btn" class="btn-primary" style="width:100%;">Unlock Dashboard</button>
     </div>
 
     <div id="dashboard" class="hidden">
-      <div class="stats">
-        <div class="stat-card"><strong id="st-total">0</strong><small>Total Orders</small></div>
-        <div class="stat-card"><strong id="st-active">0</strong><small>Active</small></div>
-        <div class="stat-card"><strong id="st-rev">Ksh 0</strong><small>Total Value</small></div>
+      <div class="tabs">
+        <button type="button" class="tab-btn active" id="nav-orders" onclick="switchView('orders')">📦 Orders & Weigh-In</button>
+        <button type="button" class="tab-btn" id="nav-finance" onclick="switchView('finance')">📊 Profit & Loss / Expenses</button>
       </div>
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-        <strong style="font-size:0.95rem;">Recent Orders</strong>
-        <button id="refresh-btn" class="btn-sm">↻ Refresh</button>
+
+      <div id="view-orders">
+        <div class="stats">
+          <div class="stat-card"><strong id="st-total">0</strong><small>Total Orders</small></div>
+          <div class="stat-card"><strong id="st-active">0</strong><small>Active</small></div>
+          <div class="stat-card"><strong id="st-rev">Ksh 0</strong><small>Total Booked</small></div>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <strong style="font-size:0.95rem;">Recent Orders</strong>
+          <button type="button" id="refresh-btn" class="btn-sm" onclick="refreshAll()">↻ Refresh</button>
+        </div>
+        <div id="orders-container"></div>
       </div>
-      <div id="orders-container"></div>
+
+      <div id="view-finance" class="hidden">
+        <div class="sync-note">
+          🔄 <strong>Auto-Sync Active:</strong> Every daily booking and daily expense automatically updates your <strong>Daily → Weekly → Monthly → Annual</strong> totals with no manual re-entry.
+        </div>
+
+        <div id="fin-err" class="error-msg hidden" style="margin-bottom:10px;"></div>
+
+        <div class="period-pills">
+          <button type="button" class="period-btn active" id="p-daily" onclick="selectPeriod('daily')">Daily</button>
+          <button type="button" class="period-btn" id="p-weekly" onclick="selectPeriod('weekly')">Weekly</button>
+          <button type="button" class="period-btn" id="p-monthly" onclick="selectPeriod('monthly')">Monthly</button>
+          <button type="button" class="period-btn" id="p-annually" onclick="selectPeriod('annually')">Annually</button>
+        </div>
+
+        <div class="stats-4">
+          <div class="stat-card"><strong id="fn-income">Ksh 0</strong><small id="fn-paid-sub">Daily Income</small></div>
+          <div class="stat-card"><strong id="fn-expenses">Ksh 0</strong><small id="fn-exp-sub">Daily Expenses</small></div>
+          <div class="stat-card"><strong id="fn-profit" class="c-green">Ksh 0</strong><small id="fn-prof-sub">Daily Profit</small></div>
+          <div class="stat-card"><strong id="fn-loss" class="c-red">Ksh 0</strong><small id="fn-loss-sub">Daily Loss</small></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>📈 Auto-Synced Summary (Ksh)</span>
+            <button type="button" id="fin-refresh-btn" class="btn-sm" onclick="refreshAll()">↻ Refresh</button>
+          </div>
+          <table class="pnl-table">
+            <thead>
+              <tr><th>Period</th><th>Income</th><th>Expense</th><th>Profit</th><th>Loss</th></tr>
+            </thead>
+            <tbody id="pnl-overview-body"></tbody>
+          </table>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span>➕ Record Daily Expense</span></div>
+          <div id="exp-err" class="error-msg hidden"></div>
+          <form id="expense-form">
+            <div class="form-group">
+              <label for="exp-title">Expense Description</label>
+              <input type="text" id="exp-title" placeholder="e.g. Liquid Detergent 20L, KPLC Tokens" required />
+            </div>
+            <div class="row-2">
+              <div class="form-group">
+                <label for="exp-category">Category</label>
+                <select id="exp-category">
+                  <option value="Supplies & Detergents">Supplies & Detergents</option>
+                  <option value="Electricity & Water">Electricity & Water</option>
+                  <option value="Delivery & Transport">Delivery & Transport</option>
+                  <option value="Staff & Labor">Staff & Labor</option>
+                  <option value="Rent & Shop">Rent & Shop</option>
+                  <option value="Machine Maintenance">Machine Maintenance</option>
+                  <option value="Marketing & Flyers">Marketing & Flyers</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="exp-amount">Amount (Ksh)</label>
+                <input type="number" id="exp-amount" min="1" step="1" placeholder="e.g. 1500" required />
+              </div>
+            </div>
+            <div class="row-2">
+              <div class="form-group">
+                <label for="exp-date">Date (Defaults to Today)</label>
+                <input type="date" id="exp-date" />
+              </div>
+              <div class="form-group">
+                <label for="exp-notes">Notes (Optional)</label>
+                <input type="text" id="exp-notes" placeholder="e.g. Receipt #12" />
+              </div>
+            </div>
+            <button type="submit" class="btn-primary" style="width:100%;">Save Daily Expense & Sync</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span id="exp-list-title">🧾 Logged Expenses</span></div>
+          <div id="expenses-container"></div>
+        </div>
+      </div>
     </div>
   </main>
-
   <script>
     const STATUSES = ['PENDING_PICKUP','PICKED_UP','WASHING','DRYING_IRONING','OUT_FOR_DELIVERY','DELIVERED','CANCELLED'];
-    let adminPin = sessionStorage.getItem('sf_admin_pin') || '';
+    let adminPin = sessionStorage.getItem('le_admin_pin') || '';
+    let activePeriod = 'daily';
+
+    function setTodayDate() {
+      const now = new Date();
+      const offset = now.getTimezoneOffset() * 60000;
+      document.getElementById('exp-date').value = new Date(now - offset).toISOString().slice(0, 10);
+    }
+    setTodayDate();
+
+    window.switchView = function (view) {
+      const isOrders = view === 'orders';
+      document.getElementById('nav-orders').classList.toggle('active', isOrders);
+      document.getElementById('nav-finance').classList.toggle('active', !isOrders);
+      document.getElementById('view-orders').classList.toggle('hidden', !isOrders);
+      document.getElementById('view-finance').classList.toggle('hidden', isOrders);
+      if (!isOrders) loadFinance();
+    };
+
+    window.selectPeriod = function (period) {
+      activePeriod = period;
+      ['daily', 'weekly', 'monthly', 'annually'].forEach(p => {
+        document.getElementById('p-' + p).classList.toggle('active', p === period);
+      });
+      loadFinance();
+    };
+
+    window.refreshAll = async function () {
+      const b1 = document.getElementById('refresh-btn');
+      const b2 = document.getElementById('fin-refresh-btn');
+      if (b1) b1.textContent = '↻ Syncing...';
+      if (b2) b2.textContent = '↻ Syncing...';
+      await Promise.all([loadOrders(), loadFinance()]);
+      if (b1) b1.textContent = '✓ Updated';
+      if (b2) b2.textContent = '✓ Updated';
+      setTimeout(() => {
+        if (b1) b1.textContent = '↻ Refresh';
+        if (b2) b2.textContent = '↻ Refresh';
+      }, 1200);
+    };
 
     async function loadOrders() {
-      const res = await fetch('/api/admin/orders', { headers: { 'x-admin-pin': adminPin } });
+      const res = await fetch('/api/admin/orders?t=' + Date.now(), { headers: { 'x-admin-pin': adminPin } });
       if (!res.ok) {
-        sessionStorage.removeItem('sf_admin_pin');
+        sessionStorage.removeItem('le_admin_pin');
         document.getElementById('dashboard').classList.add('hidden');
         document.getElementById('login-card').classList.remove('hidden');
         document.getElementById('pin-err').textContent = 'Invalid PIN. Try again.';
@@ -76,11 +215,11 @@
 
       document.getElementById('st-total').textContent = orders.length;
       document.getElementById('st-active').textContent = orders.filter(o => !['DELIVERED','CANCELLED'].includes(o.status)).length;
-      document.getElementById('st-rev').textContent = `Ksh ${orders.filter(o => o.status !== 'CANCELLED').reduce((s, o) => s + o.final_total, 0).toLocaleString()}`;
+      document.getElementById('st-rev').textContent = 'Ksh ' + orders.filter(o => o.status !== 'CANCELLED').reduce((s, o) => s + o.final_total, 0).toLocaleString();
 
       const container = document.getElementById('orders-container');
       if (!orders.length) {
-        container.innerHTML = '<div class="card">No orders yet. Share your link in hostel WhatsApp groups!</div>';
+        container.innerHTML = '<div class="card">No orders yet. New bookings will appear here automatically.</div>';
         return;
       }
 
@@ -88,21 +227,19 @@
         const parts = [];
         const kgShown = o.actual_kg !== null ? `${o.actual_kg}kg (actual)` : `${o.estimated_kg}kg (est)`;
         if (Number(o.estimated_kg) > 0 || o.actual_kg !== null) parts.push(`Clothes: ${kgShown}`);
-        if (o.ironing_pieces) parts.push(`Ironing: ${o.ironing_pieces} pcs`); if (o.duvets) parts.push(`Duvets: ${o.duvets}`);
-        if (o.blankets) parts.push(`Blankets: ${o.blankets}`);
-        if (o.suits) parts.push(`Suits: ${o.suits}`);
-        if (o.coats_jackets) parts.push(`Coats: ${o.coats_jackets}`);
-        if (o.bedsheets) parts.push(`Bedsheets: ${o.bedsheets}`);
-        if (o.bed_covers) parts.push(`Bed Covers: ${o.bed_covers}`);
-        if (o.white_shoes) parts.push(`White Shoes: ${o.white_shoes}`);
-        if (o.coloured_shoes) parts.push(`Coloured Shoes: ${o.coloured_shoes}`);
-        if (Number(o.carpet_sqft) > 0) parts.push(`Carpet: ${o.carpet_sqft}ft²`);
-
+        if (o.ironing_pieces) parts.push(`Ironing: ${o.ironing_pieces} pcs`);
+        for (const [k, v] of Object.entries(o.items_json || {})) {
+          if (Number(v) > 0) parts.push(`${k}: ${v}`);
+        }
+        const isPaid = o.payment_status === 'PAID';
         return `
           <div class="order-card">
             <div class="order-head">
               <strong>${o.order_code} • ${o.customer_name}</strong>
-              <span class="badge">${o.status.replace(/_/g, ' ')}</span>
+              <div>
+                <span class="badge ${isPaid ? 'badge-paid' : 'badge-unpaid'}">${o.payment_status}</span>
+                <span class="badge">${o.status.replace(/_/g, ' ')}</span>
+              </div>
             </div>
             <div style="font-size:0.83rem; color:var(--muted);">
               📍 ${o.hostel_or_building}, Rm ${o.room_number} • ⏰ ${o.pickup_window}<br/>
@@ -110,18 +247,107 @@
             </div>
             <div class="items-summary">${parts.join(' • ') || 'No items'}${o.notes ? `<br/><em>Note: ${o.notes}</em>` : ''}</div>
             <div class="action-row">
-              <input type="number" step="0.1" min="0" id="kg-${o.id}" placeholder="Scale kg" value="${o.actual_kg ?? o.estimated_kg}" style="padding:7px 10px; font-size:0.9rem;" />
-              <button class="btn-sm btn-green" onclick="saveWeight(${o.id})">Save Weight</button>
+              <input type="number" step="0.1" min="0" id="kg-${o.id}" placeholder="Scale kg" value="${o.actual_kg ?? o.estimated_kg}" style="padding:7px 10px; font-size:0.9rem; width:100px;" />
+              <button type="button" class="btn-sm btn-green" onclick="saveWeight(${o.id})">Save Weight</button>
+              <button type="button" class="btn-sm" style="background:${isPaid ? '#64748b' : '#15803d'};" onclick="togglePaid(${o.id}, '${isPaid ? 'UNPAID' : 'PAID'}')">${isPaid ? 'Mark Unpaid' : 'Mark Paid'}</button>
             </div>
             <div class="action-row">
               <select id="st-${o.id}" style="padding:7px 10px; font-size:0.88rem;">
                 ${STATUSES.map(s => `<option value="${s}" ${s === o.status ? 'selected' : ''}>${s.replace(/_/g, ' ')}</option>`).join('')}
               </select>
-              <button class="btn-sm" onclick="saveStatus(${o.id})">Update</button>
+              <button type="button" class="btn-sm" onclick="saveStatus(${o.id})">Update</button>
+              <button type="button" class="btn-sm btn-red" onclick="deleteOrder(${o.id})">Delete</button>
             </div>
           </div>`;
       }).join('');
     }
+
+    async function loadFinance() {
+      const errBox = document.getElementById('fin-err');
+      errBox.classList.add('hidden');
+      try {
+        const res = await fetch(`/api/admin/finance?period=${activePeriod}&t=${Date.now()}`, { headers: { 'x-admin-pin': adminPin } });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Could not load accounts');
+
+        const { summary, expenses } = data;
+        const titles = { daily: 'Daily', weekly: 'Weekly', monthly: 'Monthly', annually: 'Annual' };
+
+        document.getElementById('pnl-overview-body').innerHTML = ['daily', 'weekly', 'monthly', 'annually'].map(k => {
+          const b = summary[k];
+          return `<tr>
+            <td>${titles[k]}</td>
+            <td>${b.income.toLocaleString()}</td>
+            <td>${b.expenses.toLocaleString()}</td>
+            <td class="c-green"><strong>${b.profit.toLocaleString()}</strong></td>
+            <td class="c-red"><strong>${b.loss.toLocaleString()}</strong></td>
+          </tr>`;
+        }).join('');
+
+        const cur = summary[activePeriod];
+        const label = titles[activePeriod];
+        document.getElementById('fn-income').textContent = `Ksh ${cur.income.toLocaleString()}`;
+        document.getElementById('fn-paid-sub').textContent = `${label} Income (Paid: ${cur.paid.toLocaleString()})`;
+        document.getElementById('fn-expenses').textContent = `Ksh ${cur.expenses.toLocaleString()}`;
+        document.getElementById('fn-exp-sub').textContent = `${label} Expenses`;
+        document.getElementById('fn-profit').textContent = `Ksh ${cur.profit.toLocaleString()}`;
+        document.getElementById('fn-prof-sub').textContent = `${label} Profit`;
+        document.getElementById('fn-loss').textContent = `Ksh ${cur.loss.toLocaleString()}`;
+        document.getElementById('fn-loss-sub').textContent = `${label} Loss`;
+
+        document.getElementById('exp-list-title').textContent = `🧾 ${label} Expenses (${expenses.length})`;
+        document.getElementById('expenses-container').innerHTML = expenses.length
+          ? expenses.map(e => `
+              <div class="item-row">
+                <div class="item-info">
+                  <strong>${e.title} — Ksh ${Number(e.amount).toLocaleString()}</strong>
+                  <small>${e.category} • ${e.expense_date}${e.notes ? ' • ' + e.notes : ''}</small>
+                </div>
+                <button type="button" class="btn-sm btn-red" onclick="deleteExpense(${e.id})">✕</button>
+              </div>`).join('')
+          : `<p style="font-size:0.85rem; color:var(--muted);">No ${label.toLowerCase()} expenses logged yet.</p>`;
+      } catch (err) {
+        errBox.textContent = err.message;
+        errBox.classList.remove('hidden');
+      }
+    }
+
+    document.getElementById('expense-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errBox = document.getElementById('exp-err');
+      errBox.classList.add('hidden');
+      const res = await fetch('/api/admin/expenses', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-admin-pin': adminPin },
+        body: JSON.stringify({
+          title: document.getElementById('exp-title').value.trim(),
+          category: document.getElementById('exp-category').value,
+          amount: Number(document.getElementById('exp-amount').value),
+          expenseDate: document.getElementById('exp-date').value,
+          notes: document.getElementById('exp-notes').value.trim() || undefined,
+        }),
+      });
+      if (!res.ok) {
+        const d = await res.json();
+        errBox.textContent = d.error || 'Failed to save expense';
+        errBox.classList.remove('hidden');
+        return;
+      }
+      document.getElementById('exp-title').value = '';
+      document.getElementById('exp-amount').value = '';
+      document.getElementById('exp-notes').value = '';
+      loadFinance();
+    });
+
+    window.deleteExpense = async (id) => {
+      await fetch(`/api/admin/expenses/${id}`, { method: 'DELETE', headers: { 'x-admin-pin': adminPin } });
+      loadFinance();
+    };
+
+    window.deleteOrder = async (id) => {
+      await fetch(`/api/admin/orders/${id}`, { method: 'DELETE', headers: { 'x-admin-pin': adminPin } });
+      refreshAll();
+    };
 
     window.saveWeight = async (id) => {
       const actualKg = Number(document.getElementById(`kg-${id}`).value);
@@ -130,7 +356,16 @@
         headers: { 'Content-Type': 'application/json', 'x-admin-pin': adminPin },
         body: JSON.stringify({ actualKg })
       });
-      loadOrders();
+      refreshAll();
+    };
+
+    window.togglePaid = async (id, paymentStatus) => {
+      await fetch(`/api/admin/orders/${id}/payment`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', 'x-admin-pin': adminPin },
+        body: JSON.stringify({ paymentStatus })
+      });
+      refreshAll();
     };
 
     window.saveStatus = async (id) => {
@@ -140,16 +375,15 @@
         headers: { 'Content-Type': 'application/json', 'x-admin-pin': adminPin },
         body: JSON.stringify({ status })
       });
-      loadOrders();
+      refreshAll();
     };
 
     document.getElementById('login-btn').addEventListener('click', () => {
       adminPin = document.getElementById('pin-input').value.trim();
-      sessionStorage.setItem('sf_admin_pin', adminPin);
-      loadOrders();
+      sessionStorage.setItem('le_admin_pin', adminPin);
+      refreshAll();
     });
-    document.getElementById('refresh-btn').addEventListener('click', loadOrders);
-    if (adminPin) loadOrders();
+    if (adminPin) refreshAll();
   </script>
 </body>
 </html>

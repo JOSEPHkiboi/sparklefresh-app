@@ -1,20 +1,14 @@
 DO $$ BEGIN
   CREATE TYPE order_status AS ENUM (
-    'PENDING_PICKUP',
-    'PICKED_UP',
-    'WASHING',
-    'DRYING_IRONING',
-    'OUT_FOR_DELIVERY',
-    'DELIVERED',
-    'CANCELLED'
+    'PENDING_PICKUP','PICKED_UP','WASHING','DRYING_IRONING','OUT_FOR_DELIVERY','DELIVERED','CANCELLED'
   );
-EXCEPTION WHEN duplicate_object THEN null;
-END $$;
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 
 DO $$ BEGIN
   CREATE TYPE payment_status AS ENUM ('UNPAID', 'STK_SENT', 'PAID');
-EXCEPTION WHEN duplicate_object THEN null;
-END $$;
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
+DROP TABLE IF EXISTS tenants CASCADE;
 
 CREATE TABLE IF NOT EXISTS orders (
   id SERIAL PRIMARY KEY,
@@ -27,6 +21,7 @@ CREATE TABLE IF NOT EXISTS orders (
   estimated_kg NUMERIC(6,2) DEFAULT 0,
   ironing_pieces INT DEFAULT 0,
   actual_kg NUMERIC(6,2),
+  items_json JSONB DEFAULT '{}'::jsonb,
   coats_jackets INT DEFAULT 0,
   suits INT DEFAULT 0,
   duvets INT DEFAULT 0,
@@ -46,4 +41,18 @@ CREATE TABLE IF NOT EXISTS orders (
   notes TEXT,
   created_at TIMESTAMPTZ DEFAULT NOW(),
   updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+ALTER TABLE orders DROP COLUMN IF EXISTS tenant_id;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS ironing_pieces INT DEFAULT 0;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS items_json JSONB DEFAULT '{}'::jsonb;
+
+CREATE TABLE IF NOT EXISTS expenses (
+  id SERIAL PRIMARY KEY,
+  title VARCHAR(140) NOT NULL,
+  category VARCHAR(60) NOT NULL DEFAULT 'Supplies & Detergents',
+  amount INT NOT NULL CHECK (amount >= 0),
+  expense_date DATE NOT NULL DEFAULT CURRENT_DATE,
+  notes TEXT,
+  created_at TIMESTAMPTZ DEFAULT NOW()
 );
