@@ -272,7 +272,7 @@ function buildWhatsappMessage({ order, customerName, phone, areaLocation, hostel
     `Building / Road: ${hostelOrBuilding}`,
     `Room / House No: ${roomNumber}`,
   ];
-  if (pinnedMapUrl) lines.push(`Exact GPS Pin: ${pinnedMapUrl}`);
+  if (pinnedMapUrl) { const coords = pinnedMapUrl.split("q=")[1] || ""; lines.push(coords ? `GPS Coords: ${coords}` : `GPS Pin Attached`); }
   lines.push(`Pick-Up Time: ${pickupWindow}`);
   if (summaryParts.length) lines.push(`Items: ${summaryParts.join(', ')}`);
   if (notes) lines.push(`Notes: ${notes}`);
@@ -349,31 +349,18 @@ document.getElementById('booking-form').addEventListener('submit', async (e) => 
 
     const waDigits = String(cfg.whatsappNumber || '254793768322').replace(/\D/g, '');
     const encodedMsg = encodeURIComponent(lastWhatsappMessage);
-    const waOfficialUrl = `https://api.whatsapp.com/send/?phone=${waDigits}&text=${encodedMsg}&type=phone_number&app_absent=0`;
+    const waUrl = `https://wa.me/${waDigits}?text=${encodedMsg}`;
+
+    const debugEl = document.getElementById('wa-debug-url');
+    if (debugEl) debugEl.textContent = waUrl;
 
     const waBtn = document.getElementById('res-whatsapp');
-    waBtn.removeAttribute('target');
-    waBtn.href = waOfficialUrl;
+    waBtn.setAttribute('target', '_blank');
+    waBtn.setAttribute('rel', 'noopener');
+    waBtn.href = waUrl;
     waBtn.onclick = () => {
-      copyTextSync(lastWhatsappMessage);
+      if (typeof copyTextSync === 'function') copyTextSync(lastWhatsappMessage);
     };
-
-    const shareBtn = document.getElementById('share-whatsapp-btn');
-    if (shareBtn) {
-      shareBtn.onclick = async () => {
-        copyTextSync(lastWhatsappMessage);
-        if (navigator.share) {
-          try {
-            await navigator.share({
-              title: `Laundry Express Order ${data.order.order_code}`,
-              text: lastWhatsappMessage,
-            });
-            return;
-          } catch (_) {}
-        }
-        window.location.href = waOfficialUrl;
-      };
-    }
 
     document.getElementById('booking-form').classList.add('hidden');
     document.getElementById('sticky-checkout').classList.add('hidden');
