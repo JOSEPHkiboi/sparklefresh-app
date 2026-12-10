@@ -59,7 +59,7 @@ router.post('/orders', async (req, res) => {
       ]
     );
 
-    const whatsappText = encodeURIComponent(
+    const whatsappText = (
       `Hi ${SHOP_CONFIG.businessName}! New Order *${orderCode}*\n` +
       `Name: ${data.customerName}\n` +
       `Location: ${data.hostelOrBuilding}, Room ${data.roomNumber}\n` +
@@ -69,7 +69,7 @@ router.post('/orders', async (req, res) => {
 
     res.status(201).json({
       order: result.rows[0],
-      whatsappUrl: `https://wa.me/${SHOP_CONFIG.whatsappNumber}?text=${encodeURIComponent(whatsappText)}`,
+      whatsappUrl: `https://api.whatsapp.com/send?phone=${SHOP_CONFIG.whatsappNumber}&text=${encodeURIComponent(whatsappText)}`,
     });
   } catch (err) {
     console.error(err);

@@ -333,14 +333,16 @@ document.getElementById('booking-form').addEventListener('submit', async (e) => 
 
     const waDigits = String(cfg.whatsappNumber || '254793768322').replace(/\D/g, '');
     const encodedMsg = encodeURIComponent(lastWhatsappMessage);
-    const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+    const waUrl = `https://api.whatsapp.com/send?phone=${waDigits}&text=${encodedMsg}`;
 
     const waBtn = document.getElementById('res-whatsapp');
     waBtn.removeAttribute('target');
-    waBtn.onclick = null;
-    waBtn.href = isMobile
-      ? `whatsapp://send?phone=${waDigits}&text=${encodedMsg}`
-      : `https://web.whatsapp.com/send?phone=${waDigits}&text=${encodedMsg}`;
+    waBtn.href = waUrl;
+    waBtn.onclick = () => {
+      if (navigator.clipboard && lastWhatsappMessage) {
+        navigator.clipboard.writeText(lastWhatsappMessage).catch(() => {});
+      }
+    };
 
     const shareBtn = document.getElementById('share-whatsapp-btn');
     if (shareBtn) {
@@ -354,7 +356,7 @@ document.getElementById('booking-form').addEventListener('submit', async (e) => 
             return;
           } catch (_) {}
         }
-        window.location.href = `whatsapp://send?phone=${waDigits}&text=${encodedMsg}`;
+        window.location.href = waUrl;
       };
     }
 
