@@ -335,6 +335,16 @@ document.getElementById('booking-form').addEventListener('submit', async (e) => 
     const encodedMsg = encodeURIComponent(lastWhatsappMessage);
     const waUrl = `https://api.whatsapp.com/send?phone=${waDigits}&text=${encodedMsg}`;
 
+    const prefillBtn = document.getElementById('prefill-whatsapp-btn');
+    if (prefillBtn) {
+      prefillBtn.href = `whatsapp://send?text=${encodedMsg}`;
+      prefillBtn.onclick = () => {
+        if (navigator.clipboard && lastWhatsappMessage) {
+          navigator.clipboard.writeText(lastWhatsappMessage).catch(() => {});
+        }
+      };
+    }
+
     const waBtn = document.getElementById('res-whatsapp');
     waBtn.removeAttribute('target');
     waBtn.href = waUrl;
