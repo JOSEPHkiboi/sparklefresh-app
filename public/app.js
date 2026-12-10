@@ -333,21 +333,16 @@ document.getElementById('booking-form').addEventListener('submit', async (e) => 
 
     const waDigits = String(cfg.whatsappNumber || '254793768322').replace(/\D/g, '');
     const encodedMsg = encodeURIComponent(lastWhatsappMessage);
-    const waUrl = `https://api.whatsapp.com/send?phone=${waDigits}&text=${encodedMsg}`;
+    const waWebUrl = `https://api.whatsapp.com/send?phone=${waDigits}&text=${encodedMsg}`;
+    const waIntentUrl = `intent://send?phone=${waDigits}&text=${encodedMsg}#Intent;scheme=whatsapp;package=com.whatsapp;S.browser_fallback_url=${encodeURIComponent(waWebUrl)};end`;
 
-    const prefillBtn = document.getElementById('prefill-whatsapp-btn');
-    if (prefillBtn) {
-      prefillBtn.href = `whatsapp://send?text=${encodedMsg}`;
-      prefillBtn.onclick = () => {
-        if (navigator.clipboard && lastWhatsappMessage) {
-          navigator.clipboard.writeText(lastWhatsappMessage).catch(() => {});
-        }
-      };
+    if (navigator.clipboard && lastWhatsappMessage) {
+      navigator.clipboard.writeText(lastWhatsappMessage).catch(() => {});
     }
 
     const waBtn = document.getElementById('res-whatsapp');
     waBtn.removeAttribute('target');
-    waBtn.href = waUrl;
+    waBtn.href = /Android/i.test(navigator.userAgent) ? waIntentUrl : waWebUrl;
     waBtn.onclick = () => {
       if (navigator.clipboard && lastWhatsappMessage) {
         navigator.clipboard.writeText(lastWhatsappMessage).catch(() => {});
@@ -366,7 +361,7 @@ document.getElementById('booking-form').addEventListener('submit', async (e) => 
             return;
           } catch (_) {}
         }
-        window.location.href = waUrl;
+        window.location.href = waWebUrl;
       };
     }
 
