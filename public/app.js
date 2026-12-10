@@ -135,36 +135,104 @@ document.querySelectorAll('.tab-btn[data-tab]').forEach((btn) => {
   });
 });
 
-// GPS Location Pinning
+async function reverseGeocode(lat, lng) {
+  try {
+    const nomRes = await fetch(
+      `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&addressdetails=1`,
+      { headers: { 'Accept-Language': 'en' } }
+    );
+    if (nomRes.ok) {
+      const data = await nomRes.json();
+      const a = data.address || {};
+      const neighbourhood = a.neighbourhood || a.suburb || a.quarter || a.residential || a.village || '';
+      const town = a.town || a.city || a.municipality || a.county || '';
+      const areaParts = [...new Set([neighbourhood, town].filter(Boolean))];
+      const buildingOrRoad = [a.building || a.amenity || a.apartments, a.road].filter(Boolean).join(', ');
+      if (areaParts.length || buildingOrRoad) {
+        return {
+          area: areaParts.join(', ') || data.display_name?.split(',').slice(0, 2).join(',').trim() || '',
+          buildingOrRoad,
+        };
+      }
+    }
+  } catch (_) {}
+
+  try {
+    const bdcRes = await fetch(
+      `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lng}&localityLanguage=en`
+    );
+    if (bdcRes.ok) {
+      const b = await bdcRes.json();
+      const areaParts = [...new Set([b.locality, b.city, b.principalSubdivision].filter(Boolean))];
+      return {
+        area: areaParts.slice(0, 2).join(', '),
+        buildingOrRoad: '',
+      };
+    }
+  } catch (_) {}
+
+  return { area: `${lat}, ${lng}`, buildingOrRoad: '' };
+}
+
+function detectExactLocation(silent = false) {
+  const pinBtn = document.getElementById('pin-location-btn');
+  const statusEl = document.getElementById('pin-status');
+  const hiddenPin = document.getElementById('pinnedMapUrl');
+  const areaInput = document.getElementById('areaLocation');
+  const buildingInput = document.getElementById('hostelOrBuilding');
+  const roomInput = document.getElementById('roomNumber');
+
+  if (!navigator.geolocation) {
+    if (!silent) statusEl.textContent = 'GPS not supported on this browser. Please type your area above.';
+    return;
+  }
+
+  pinBtn.disabled = true;
+  pinBtn.textContent = '📍 Detecting Exact Location...';
+
+  navigator.geolocation.getCurrentPosition(
+    async (pos) => {
+      const lat = pos.coords.latitude.toFixed(6);
+      const lng = pos.coords.longitude.toFixed(6);
+      const acc = Math.round(pos.coords.accuracy || 0);
+      const mapUrl = `https://maps.google.com/?q=${lat},${lng}`;
+      hiddenPin.value = mapUrl;
+
+      const resolved = await reverseGeocode(lat, lng);
+      if (resolved.area) areaInput.value = resolved.area;
+      if (resolved.buildingOrRoad && !buildingInput.value.trim()) {
+        buildingInput.value = resolved.buildingOrRoad;
+      }
+
+      pinBtn.disabled = false;
+      pinBtn.style.background = '#198754';
+      pinBtn.textContent = '✅ Exact Location Captured (Tap to Refresh)';
+      statusEl.innerHTML = `Location filled (~${acc}m accuracy) • <a href="${mapUrl}" target="_blank" rel="noopener">Open Google Maps Pin</a>`;
+
+      if (!silent) {
+        if (!buildingInput.value.trim()) buildingInput.focus();
+        else if (!roomInput.value.trim()) roomInput.focus();
+      }
+    },
+    (err) => {
+      pinBtn.disabled = false;
+      pinBtn.textContent = '📍 Use My Exact Current Location';
+      if (!silent) {
+        statusEl.textContent = `Could not auto-detect (${err.message}). Enable Location/GPS in phone settings and tap again.`;
+      }
+    },
+    { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+  );
+}
+
 const pinBtn = document.getElementById('pin-location-btn');
 if (pinBtn) {
-  pinBtn.addEventListener('click', () => {
-    const statusEl = document.getElementById('pin-status');
-    const hiddenPin = document.getElementById('pinnedMapUrl');
-    if (!navigator.geolocation) {
-      statusEl.textContent = 'GPS not supported on this browser. Enter your Area & Building above.';
-      return;
-    }
-    pinBtn.disabled = true;
-    pinBtn.textContent = '📍 Getting GPS Pin...';
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        const lat = pos.coords.latitude.toFixed(6);
-        const lng = pos.coords.longitude.toFixed(6);
-        const mapUrl = `https://maps.google.com/?q=${lat},${lng}`;
-        hiddenPin.value = mapUrl;
-        pinBtn.disabled = false;
-        pinBtn.textContent = '✅ Location Pinned (Tap to Update)';
-        statusEl.innerHTML = `Pinned: <a href="${mapUrl}" target="_blank" rel="noopener">${lat}, ${lng}</a>`;
-      },
-      (err) => {
-        pinBtn.disabled = false;
-        pinBtn.textContent = '📍 Pin My Current GPS Location';
-        statusEl.textContent = `Could not get GPS (${err.message}). Please allow location access or type your landmark.`;
-      },
-      { enableHighAccuracy: true, timeout: 12000 }
-    );
-  });
+  pinBtn.addEventListener('click', () => detectExactLocation(false));
+  if (navigator.permissions && navigator.permissions.query) {
+    navigator.permissions.query({ name: 'geolocation' }).then((perm) => {
+      if (perm.state === 'granted') detectExactLocation(true);
+    }).catch(() => {});
+  }
 }
 
 function buildWhatsappMessage({ order, customerName, phone, areaLocation, hostelOrBuilding, roomNumber, pinnedMapUrl, pickupWindow, notes }) {
@@ -185,10 +253,10 @@ function buildWhatsappMessage({ order, customerName, phone, areaLocation, hostel
     `Name: ${customerName}`,
     `Phone: ${phone}`,
     `Area: ${areaLocation}`,
-    `Building / Apartment: ${hostelOrBuilding}`,
+    `Building / Road: ${hostelOrBuilding}`,
     `Room / House No: ${roomNumber}`,
   ];
-  if (pinnedMapUrl) lines.push(`Pinned Map: ${pinnedMapUrl}`);
+  if (pinnedMapUrl) lines.push(`Exact GPS Pin: ${pinnedMapUrl}`);
   lines.push(`Pick-Up Time: ${pickupWindow}`);
   if (summaryParts.length) lines.push(`Items: ${summaryParts.join(', ')}`);
   if (notes) lines.push(`Notes: ${notes}`);

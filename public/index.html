@@ -205,24 +205,24 @@
             <input type="tel" id="phone" placeholder="e.g. 0712 345 678" required />
           </div>
           <div class="form-group">
-                <label for="areaLocation">Area / Town / Estate</label>
-                <input type="text" id="areaLocation" placeholder="e.g. Ongata Rongai, Tuskys / Rimpa" required />
+                <label>Automatic Location Detection</label>
+                <button type="button" id="pin-location-btn" class="tab-btn" style="width:100%; background:#0b5ed7; color:#ffffff; font-weight:600;">📍 Use My Exact Current Location</button>
+                <input type="hidden" id="pinnedMapUrl" value="" />
+                <small id="pin-status" style="display:block; margin-top:5px; color:#556575;">Tap above to automatically fill your area, road/building, and exact Google Maps pin.</small>
+              </div>
+              <div class="form-group">
+                <label for="areaLocation">Area / Estate / Town (Auto-Filled)</label>
+                <input type="text" id="areaLocation" placeholder="Tap button above or enter e.g. Ongata Rongai" required />
               </div>
               <div class="row-2">
                 <div class="form-group">
-                  <label for="hostelOrBuilding">Apartment / Building / Court</label>
-                  <input type="text" id="hostelOrBuilding" placeholder="e.g. Sunrise Court" required />
+                  <label for="hostelOrBuilding">Road / Building / Apartment</label>
+                  <input type="text" id="hostelOrBuilding" placeholder="e.g. Magadi Rd / Sunrise Court" required />
                 </div>
                 <div class="form-group">
                   <label for="roomNumber">House / Room No.</label>
                   <input type="text" id="roomNumber" placeholder="e.g. B12" required />
                 </div>
-              </div>
-              <div class="form-group">
-                <label>Pin Exact Location (Optional)</label>
-                <button type="button" id="pin-location-btn" class="tab-btn" style="width:100%; background:#eef6fc; color:#0b5ed7; border:1px solid #b6dcfe;">📍 Pin My Current GPS Location</button>
-                <input type="hidden" id="pinnedMapUrl" value="" />
-                <small id="pin-status" style="display:block; margin-top:4px; color:#556575;">Tap above while at your pickup spot to attach a Google Maps pin for the rider.</small>
               </div>
           <div class="form-group">
             <label for="pickupWindow">Preferred Pick-Up Time</label>
