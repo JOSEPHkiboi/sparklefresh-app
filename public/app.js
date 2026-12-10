@@ -4,11 +4,20 @@ let cfg = {
   phoneDisplay: '0793 768 322',
   regularPerKg: 80,
   ironingPerPiece: 100,
-  freeDeliveryMinKg: 10,
-  smallOrderDeliveryFee: 50,
+  freeDeliveryMinKg: 6,
+  smallOrderDeliveryFee: 0,
   freeIroning: false,
   items: [],
   areaItems: [],
+};
+
+const DEFAULT_ITEM_WEIGHTS = {
+  duvets: 2.5,
+  twoPieceSuits: 1.2,
+  threePieceSuits: 1.5,
+  jackets: 0.7,
+  bedsheets: 0.8,
+  shoes: 0.9,
 };
 
 const state = { estimatedKg: 0, ironingPieces: 0, items: {} };
@@ -73,12 +82,22 @@ function recalculate() {
   state.estimatedKg = Math.max(0, Number(kgInput.value) || 0);
   const ironingCost = cfg.freeIroning ? 0 : state.ironingPieces * cfg.ironingPerPiece;
   let itemsTotal = 0;
-  for (const item of cfg.items || []) itemsTotal += (state.items[item.key] || 0) * item.price;
-  for (const area of cfg.areaItems || []) itemsTotal += (state.items[area.key] || 0) * area.price;
+  let itemsWeightKg = 0;
+
+  for (const item of cfg.items || []) {
+    const qty = state.items[item.key] || 0;
+    itemsTotal += qty * item.price;
+    const w = item.weightKg ?? DEFAULT_ITEM_WEIGHTS[item.key] ?? 0;
+    itemsWeightKg += qty * w;
+  }
+  for (const area of cfg.areaItems || []) {
+    itemsTotal += (state.items[area.key] || 0) * area.price;
+  }
 
   const subtotal = Math.round(state.estimatedKg * cfg.regularPerKg + ironingCost + itemsTotal);
-  const minKg = Number(cfg.freeDeliveryMinKg || 10);
-  const deliveryFee = subtotal > 0 && state.estimatedKg < minKg ? cfg.smallOrderDeliveryFee : 0;
+  const minKg = Number(cfg.freeDeliveryMinKg || 6);
+  const effectiveWeightKg = +(state.estimatedKg + itemsWeightKg).toFixed(1);
+  const deliveryFee = 0;
   const total = subtotal + deliveryFee;
 
   document.getElementById('grand-total').textContent = `Ksh ${total.toLocaleString()}`;
@@ -87,14 +106,14 @@ function recalculate() {
 
   if (subtotal === 0) {
     deliveryLabel.textContent = 'Select items above';
-    deliveryHint.innerHTML = `Wash <strong>${minKg} kg or more</strong> of regular clothes for <strong>FREE Pick-Up & Delivery</strong> (Ksh ${cfg.smallOrderDeliveryFee} delivery under ${minKg} kg).`;
-  } else if (deliveryFee > 0) {
-    const neededKg = Math.max(0, +(minKg - state.estimatedKg).toFixed(1));
-    deliveryLabel.textContent = `Subtotal Ksh ${subtotal} + Ksh ${deliveryFee} delivery`;
-    deliveryHint.innerHTML = `Add <strong>${neededKg} kg</strong> more regular clothes (${minKg} kg min) to unlock <strong>FREE Pick-Up & Delivery</strong>!`;
+    deliveryHint.innerHTML = `Combine <strong>${minKg}+ kg</strong> (e.g. 4 kg clothes + 1 duvet) for <strong>FREE Pick-Up & Delivery</strong>.`;
+  } else if (effectiveWeightKg < minKg) {
+    const neededKg = Math.max(0, +(minKg - effectiveWeightKg).toFixed(1));
+    deliveryLabel.textContent = `Ksh 0 delivery • ${effectiveWeightKg} kg load`;
+    deliveryHint.innerHTML = `Add <strong>${neededKg} kg</strong> (or a duvet/items) to reach our <strong>${minKg}+ kg</strong> FREE Pick-Up & Delivery target!`;
   } else {
     deliveryLabel.textContent = `🚚 FREE Pick-Up & Delivery (${minKg}+ kg)`;
-    deliveryHint.innerHTML = `🎉 <strong>FREE Pick-Up & Delivery unlocked (${minKg}+ kg)!</strong>`;
+    deliveryHint.innerHTML = `🎉 <strong>FREE Pick-Up & Delivery unlocked (${effectiveWeightKg} kg load)!</strong>`;
   }
 }
 
@@ -113,6 +132,15 @@ document.querySelectorAll('.tab-btn[data-tab]').forEach((btn) => {
     document.getElementById('sticky-checkout').classList.toggle('hidden', !isBook);
   });
 });
+
+async function parseJsonSafe(res) {
+  const raw = await res.text();
+  try {
+    return JSON.parse(raw);
+  } catch {
+    throw new Error(`Server error (${res.status}). Please retry in a moment.`);
+  }
+}
 
 document.getElementById('booking-form').addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -138,7 +166,7 @@ document.getElementById('booking-form').addEventListener('submit', async (e) => 
         notes: document.getElementById('notes').value.trim() || undefined,
       }),
     });
-    const data = await res.json();
+    const data = await parseJsonSafe(res);
     if (!res.ok) throw new Error(data.error || 'Could not submit order');
 
     localStorage.setItem('le_last_code', data.order.order_code);
@@ -174,7 +202,7 @@ const ORDERED_STAGES = [
   { key: 'PENDING_PICKUP', label: '1. Pickup Scheduled' },
   { key: 'PICKED_UP', label: '2. Collected & Weighed' },
   { key: 'WASHING', label: '3. Washing in Machine' },
-  { key: 'DRYING_IRONING', label: '4. Drying & Ironing' },
+  { key: 'DRYING_IRONing', label: '4. Drying & Ironing' },
   { key: 'OUT_FOR_DELIVERY', label: '5. Out for Delivery' },
   { key: 'DELIVERED', label: '6. Delivered' },
 ];
@@ -186,7 +214,7 @@ async function lookupOrder(code) {
   if (!code) return;
   try {
     const res = await fetch(`/api/orders/${encodeURIComponent(code)}`);
-    const data = await res.json();
+    const data = await parseJsonSafe(res);
     if (!res.ok) throw new Error(data.error || 'Order not found');
     const o = data.order;
     document.getElementById('tr-customer').textContent = `${o.order_code} • ${o.customer_name}`;

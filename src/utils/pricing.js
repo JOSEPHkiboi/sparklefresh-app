@@ -1,82 +1,78 @@
-const RATES = {
-  regularKg: 80,
-  ironingPiece: 100,
-  duvet: 600,
-  suitTwoPiece: 500,
-  suitThreePiece: 600,
-  jacket: 150,
-  bedsheet: 150,
-  shoesPair: 200,
-  carpetSqFt: 25
+const SHOP_CONFIG = {
+  businessName: 'LAUNDRY EXPRESS',
+  tagline: 'Fast, Fresh & Spotless Care.',
+  codePrefix: 'LE',
+  phoneDisplay: process.env.SHOP_PHONE_DISPLAY || '0793 768 322',
+  whatsappNumber: process.env.WHATSAPP_NUMBER || '254793768322',
+  regularPerKg: 80,
+  ironingPerPiece: 100,
+  freeDeliveryMinKg: 6,
+  smallOrderDeliveryFee: 0,
+  items: [
+    { key: 'duvets', label: 'Duvet', price: 600, unit: 'Ksh 600', weightKg: 2.5 },
+    { key: 'twoPieceSuits', label: 'Two-Piece Suit', price: 500, unit: 'Ksh 500', weightKg: 1.2 },
+    { key: 'threePieceSuits', label: 'Three-Piece Suit', price: 600, unit: 'Ksh 600', weightKg: 1.5 },
+    { key: 'jackets', label: 'One-Piece Jacket', price: 150, unit: 'Ksh 150', weightKg: 0.7 },
+    { key: 'bedsheets', label: 'One-Piece Bedsheet', price: 150, unit: 'Ksh 150', weightKg: 0.8 },
+    { key: 'shoes', label: 'Shoes', price: 200, unit: 'Ksh 200 / pair', weightKg: 0.9 },
+  ],
+  areaItems: [
+    { key: 'carpetSqFt', label: 'Carpets', price: 25, unit: 'ft²' },
+  ],
 };
 
-const ITEM_WEIGHT_KG = {
-  duvet: 2.5,
-  suitTwoPiece: 1.2,
-  suitThreePiece: 1.5,
-  jacket: 0.7,
-  bedsheet: 0.8,
-  shoesPair: 0.9
-};
+function isFreeIroningActive() {
+  return String(process.env.FREE_IRONing_PROMO || process.env.FREE_IRON_PROMO || process.env.FREE_IRONING_PROMO).toLowerCase() === 'true';
+}
 
-const FREE_DELIVERY_MIN_KG = 6;
+function normalizeKenyanPhone(input) {
+  const digits = String(input || '').replace(/\D/g, '');
+  if (digits.startsWith('254') && digits.length === 12) return digits;
+  if ((digits.startsWith('07') || digits.startsWith('01')) && digits.length === 10) return '254' + digits.slice(1);
+  if ((digits.startsWith('7') || digits.startsWith('1')) && digits.length === 9) return '254' + digits;
+  return null;
+}
 
-function calculateOrderTotal(input = {}) {
-  const regularKg = Math.max(0, Number(input.regularKg ?? input.estimatedKg ?? 0) || 0);
-  const ironingPieces = Math.max(0, Math.floor(Number(input.ironingPieces ?? 0) || 0));
-  const items = input.items || {};
+function calculateOrderTotal(payload = {}, overrideKg = null) {
+  const itemsMap = payload.items || payload || {};
+  const kg = overrideKg !== null && overrideKg !== undefined
+    ? Math.max(0, Number(overrideKg) || 0)
+    : Math.max(0, Number(payload.estimatedKg || 0) || 0);
+  const ironingPieces = Math.max(0, Number(payload.ironingPieces || 0) || 0);
+  const ironingCost = isFreeIroningActive() ? 0 : ironingPieces * SHOP_CONFIG.ironingPerPiece;
 
-  const duvetQty = Math.max(0, Math.floor(Number(items.duvet ?? 0) || 0));
-  const suitTwoPieceQty = Math.max(0, Math.floor(Number(items.suitTwoPiece ?? 0) || 0));
-  const suitThreePieceQty = Math.max(0, Math.floor(Number(items.suitThreePiece ?? 0) || 0));
-  const jacketQty = Math.max(0, Math.floor(Number(items.jacket ?? 0) || 0));
-  const bedsheetQty = Math.max(0, Math.floor(Number(items.bedsheet ?? 0) || 0));
-  const shoesPairQty = Math.max(0, Math.floor(Number(items.shoesPair ?? 0) || 0));
-  const carpetSqFt = Math.max(0, Number(input.carpetSqFt ?? items.carpetSqFt ?? 0) || 0);
+  let itemsTotal = 0;
+  let itemsWeightKg = 0;
+  for (const item of SHOP_CONFIG.items) {
+    const qty = Math.max(0, Number(itemsMap[item.key]) || 0);
+    itemsTotal += qty * item.price;
+    itemsWeightKg += qty * (item.weightKg || 0);
+  }
 
-  const regularSubtotal = regularKg * RATES.regularKg;
-  const ironingSubtotal = ironingPieces * RATES.ironingPiece;
-  const itemsSubtotal =
-    duvetQty * RATES.duvet +
-    suitTwoPieceQty * RATES.suitTwoPiece +
-    suitThreePieceQty * RATES.suitThreePiece +
-    jacketQty * RATES.jacket +
-    bedsheetQty * RATES.bedsheet +
-    shoesPairQty * RATES.shoesPair +
-    carpetSqFt * RATES.carpetSqFt;
+  let areaTotal = 0;
+  for (const area of SHOP_CONFIG.areaItems) {
+    const qty = Math.max(0, Number(itemsMap[area.key] ?? payload[area.key]) || 0);
+    areaTotal += qty * area.price;
+  }
 
-  const subtotal = regularSubtotal + ironingSubtotal + itemsSubtotal;
-
-  const effectiveWeightKg =
-    regularKg +
-    duvetQty * ITEM_WEIGHT_KG.duvet +
-    suitTwoPieceQty * ITEM_WEIGHT_KG.suitTwoPiece +
-    suitThreePieceQty * ITEM_WEIGHT_KG.suitThreePiece +
-    jacketQty * ITEM_WEIGHT_KG.jacket +
-    bedsheetQty * ITEM_WEIGHT_KG.bedsheet +
-    shoesPairQty * ITEM_WEIGHT_KG.shoesPair;
-
-  // Never charge a penalty fee below the threshold; free pickup & delivery unlocks at 6+ kg combined load
+  const subtotal = Math.round(kg * SHOP_CONFIG.regularPerKg + ironingCost + itemsTotal + areaTotal);
+  const effectiveWeightKg = Number((kg + itemsWeightKg).toFixed(2));
   const deliveryFee = 0;
-  const qualifiesFreeDelivery = effectiveWeightKg >= FREE_DELIVERY_MIN_KG;
-  const totalAmount = subtotal + deliveryFee;
+  const qualifiesFreeDelivery = effectiveWeightKg >= SHOP_CONFIG.freeDeliveryMinKg;
+  const total = subtotal + deliveryFee;
 
   return {
-    regularKg,
-    ironingPieces,
-    carpetSqFt,
-    effectiveWeightKg: Number(effectiveWeightKg.toFixed(2)),
-    freeDeliveryMinKg: FREE_DELIVERY_MIN_KG,
-    qualifiesFreeDelivery,
     subtotal,
     deliveryFee,
-    totalAmount
+    total,
+    effectiveWeightKg,
+    qualifiesFreeDelivery,
   };
 }
 
 module.exports = {
-  RATES,
-  ITEM_WEIGHT_KG,
-  FREE_DELIVERY_MIN_KG,
-  calculateOrderTotal
+  SHOP_CONFIG,
+  isFreeIroningActive,
+  normalizeKenyanPhone,
+  calculateOrderTotal,
 };
