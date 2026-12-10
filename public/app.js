@@ -2,6 +2,7 @@ let cfg = {
   businessName: 'LAUNDRY EXPRESS',
   tagline: 'Fast, Fresh & Spotless Care.',
   phoneDisplay: '0793 768 322',
+  whatsappNumber: '254793768322',
   regularPerKg: 80,
   ironingPerPiece: 100,
   freeDeliveryMinKg: 6,
@@ -22,6 +23,7 @@ const DEFAULT_ITEM_WEIGHTS = {
 
 const state = { estimatedKg: 0, ironingPieces: 0, items: {} };
 const kgInput = document.getElementById('estimatedKg');
+let lastWhatsappMessage = '';
 
 function renderCatalog() {
   document.getElementById('brand-subtitle').textContent = `${cfg.tagline} • ${cfg.phoneDisplay}`;
@@ -133,6 +135,67 @@ document.querySelectorAll('.tab-btn[data-tab]').forEach((btn) => {
   });
 });
 
+// GPS Location Pinning
+const pinBtn = document.getElementById('pin-location-btn');
+if (pinBtn) {
+  pinBtn.addEventListener('click', () => {
+    const statusEl = document.getElementById('pin-status');
+    const hiddenPin = document.getElementById('pinnedMapUrl');
+    if (!navigator.geolocation) {
+      statusEl.textContent = 'GPS not supported on this browser. Enter your Area & Building above.';
+      return;
+    }
+    pinBtn.disabled = true;
+    pinBtn.textContent = '📍 Getting GPS Pin...';
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const lat = pos.coords.latitude.toFixed(6);
+        const lng = pos.coords.longitude.toFixed(6);
+        const mapUrl = `https://maps.google.com/?q=${lat},${lng}`;
+        hiddenPin.value = mapUrl;
+        pinBtn.disabled = false;
+        pinBtn.textContent = '✅ Location Pinned (Tap to Update)';
+        statusEl.innerHTML = `Pinned: <a href="${mapUrl}" target="_blank" rel="noopener">${lat}, ${lng}</a>`;
+      },
+      (err) => {
+        pinBtn.disabled = false;
+        pinBtn.textContent = '📍 Pin My Current GPS Location';
+        statusEl.textContent = `Could not get GPS (${err.message}). Please allow location access or type your landmark.`;
+      },
+      { enableHighAccuracy: true, timeout: 12000 }
+    );
+  });
+}
+
+function buildWhatsappMessage({ order, customerName, phone, areaLocation, hostelOrBuilding, roomNumber, pinnedMapUrl, pickupWindow, notes }) {
+  const summaryParts = [];
+  if (state.estimatedKg > 0) summaryParts.push(`${state.estimatedKg} kg regular wash`);
+  if (state.ironingPieces > 0) summaryParts.push(`${state.ironingPieces} pc steam ironing`);
+  for (const item of cfg.items || []) {
+    const qty = state.items[item.key] || 0;
+    if (qty > 0) summaryParts.push(`${qty}x ${item.label}`);
+  }
+  for (const area of cfg.areaItems || []) {
+    const qty = state.items[area.key] || 0;
+    if (qty > 0) summaryParts.push(`${qty} ${area.unit} ${area.label}`);
+  }
+
+  const lines = [
+    `*LAUNDRY EXPRESS ORDER: ${order.order_code}*`,
+    `Name: ${customerName}`,
+    `Phone: ${phone}`,
+    `Area: ${areaLocation}`,
+    `Building / Apartment: ${hostelOrBuilding}`,
+    `Room / House No: ${roomNumber}`,
+  ];
+  if (pinnedMapUrl) lines.push(`Pinned Map: ${pinnedMapUrl}`);
+  lines.push(`Pick-Up Time: ${pickupWindow}`);
+  if (summaryParts.length) lines.push(`Items: ${summaryParts.join(', ')}`);
+  if (notes) lines.push(`Notes: ${notes}`);
+  lines.push(`Est. Total: Ksh ${Number(order.final_total || 0).toLocaleString()}`);
+  return lines.join('\n');
+}
+
 async function parseJsonSafe(res) {
   const raw = await res.text();
   try {
@@ -150,6 +213,18 @@ document.getElementById('booking-form').addEventListener('submit', async (e) => 
   submitBtn.disabled = true;
   submitBtn.textContent = 'Booking...';
 
+  const customerName = document.getElementById('customerName').value.trim();
+  const phone = document.getElementById('phone').value.trim();
+  const areaLocation = document.getElementById('areaLocation').value.trim();
+  const buildingRaw = document.getElementById('hostelOrBuilding').value.trim();
+  const roomNumber = document.getElementById('roomNumber').value.trim();
+  const pinnedMapUrl = (document.getElementById('pinnedMapUrl')?.value || '').trim();
+  const pickupWindow = document.getElementById('pickupWindow').value;
+  const notesRaw = document.getElementById('notes').value.trim();
+
+  const combinedLocation = areaLocation ? `${areaLocation} — ${buildingRaw}` : buildingRaw;
+  const combinedNotes = [notesRaw, pinnedMapUrl ? `Map Pin: ${pinnedMapUrl}` : ''].filter(Boolean).join(' | ');
+
   try {
     const res = await fetch('/api/orders', {
       method: 'POST',
@@ -158,12 +233,12 @@ document.getElementById('booking-form').addEventListener('submit', async (e) => 
         estimatedKg: state.estimatedKg,
         ironingPieces: state.ironingPieces,
         items: state.items,
-        customerName: document.getElementById('customerName').value.trim(),
-        phone: document.getElementById('phone').value.trim(),
-        hostelOrBuilding: document.getElementById('hostelOrBuilding').value.trim(),
-        roomNumber: document.getElementById('roomNumber').value.trim(),
-        pickupWindow: document.getElementById('pickupWindow').value,
-        notes: document.getElementById('notes').value.trim() || undefined,
+        customerName,
+        phone,
+        hostelOrBuilding: combinedLocation,
+        roomNumber,
+        pickupWindow,
+        notes: combinedNotes || undefined,
       }),
     });
     const data = await parseJsonSafe(res);
@@ -172,7 +247,40 @@ document.getElementById('booking-form').addEventListener('submit', async (e) => 
     localStorage.setItem('le_last_code', data.order.order_code);
     document.getElementById('res-code').textContent = data.order.order_code;
     document.getElementById('res-code-text').textContent = data.order.order_code;
-    document.getElementById('res-whatsapp').href = (data.whatsappUrl || '').replace('https://wa.me/', 'https://api.whatsapp.com/send?phone=').replace('?text=', '&text=');
+
+    lastWhatsappMessage = buildWhatsappMessage({
+      order: data.order,
+      customerName,
+      phone,
+      areaLocation,
+      hostelOrBuilding: buildingRaw,
+      roomNumber,
+      pinnedMapUrl,
+      pickupWindow,
+      notes: notesRaw,
+    });
+
+    const previewEl = document.getElementById('res-whatsapp-preview');
+    if (previewEl) previewEl.textContent = lastWhatsappMessage;
+
+    const waDigits = String(cfg.whatsappNumber || '254793768322').replace(/\D/g, '');
+    const encodedMsg = encodeURIComponent(lastWhatsappMessage);
+    const waWebUrl = `https://api.whatsapp.com/send?phone=${waDigits}&text=${encodedMsg}`;
+    const waAppUrl = `whatsapp://send?phone=${waDigits}&text=${encodedMsg}`;
+
+    const waBtn = document.getElementById('res-whatsapp');
+    waBtn.href = waWebUrl;
+    waBtn.onclick = (ev) => {
+      ev.preventDefault();
+      if (/Android/i.test(navigator.userAgent)) {
+        window.location.href = waAppUrl;
+        setTimeout(() => {
+          if (!document.hidden) window.location.href = waWebUrl;
+        }, 900);
+      } else {
+        window.location.href = waWebUrl;
+      }
+    };
 
     document.getElementById('booking-form').classList.add('hidden');
     document.getElementById('sticky-checkout').classList.add('hidden');
@@ -186,6 +294,20 @@ document.getElementById('booking-form').addEventListener('submit', async (e) => 
     submitBtn.textContent = 'Book Pickup →';
   }
 });
+
+const copyBtn = document.getElementById('copy-whatsapp-btn');
+if (copyBtn) {
+  copyBtn.addEventListener('click', async () => {
+    if (!lastWhatsappMessage) return;
+    try {
+      await navigator.clipboard.writeText(lastWhatsappMessage);
+      copyBtn.textContent = '✅ Copied! Paste in WhatsApp';
+      setTimeout(() => { copyBtn.textContent = '📋 Copy Order Details'; }, 2500);
+    } catch {
+      copyBtn.textContent = 'Select & copy the box above';
+    }
+  });
+}
 
 document.getElementById('new-order-btn').addEventListener('click', () => {
   state.estimatedKg = 0; state.ironingPieces = 0; state.items = {};

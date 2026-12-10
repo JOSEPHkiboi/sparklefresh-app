@@ -141,7 +141,9 @@
         <p style="font-size:0.9rem; line-height:1.5;">
           Save your tracking code <strong id="res-code-text">LE-000</strong>. We weigh regular clothes on our digital scale at pickup and confirm your exact bill.
         </p>
-        <a id="res-whatsapp" href="#" class="btn-whatsapp">📲 Send Order on WhatsApp (0793 768 322)</a>
+        <pre id="res-whatsapp-preview" style="background:#f4f8fb; border:1px solid #d6e4f0; border-radius:8px; padding:10px; font-size:0.82rem; white-space:pre-wrap; margin:10px 0; color:#1c2b36;"></pre>
+            <a id="res-whatsapp" href="#" class="btn-whatsapp">📲 Send Order on WhatsApp (0793 768 322)</a>
+            <button type="button" id="copy-whatsapp-btn" class="tab-btn" style="width:100%; margin-top:8px; background:#e8f5e9; color:#1b5e20;">📋 Copy Order Details</button>
         <button id="new-order-btn" class="tab-btn" style="width:100%; margin-top:10px; background:#eef3fa;">+ Place Another Order</button>
       </div>
 
@@ -202,16 +204,26 @@
             <label for="phone">WhatsApp / M-Pesa Phone Number</label>
             <input type="tel" id="phone" placeholder="e.g. 0712 345 678" required />
           </div>
-          <div class="row-2">
-            <div class="form-group">
-              <label for="hostelOrBuilding">Apartment / Hostel / Court</label>
-              <input type="text" id="hostelOrBuilding" placeholder="e.g. Sunrise Court" required />
-            </div>
-            <div class="form-group">
-              <label for="roomNumber">House / Room No.</label>
-              <input type="text" id="roomNumber" placeholder="e.g. B12" required />
-            </div>
-          </div>
+          <div class="form-group">
+                <label for="areaLocation">Area / Town / Estate</label>
+                <input type="text" id="areaLocation" placeholder="e.g. Ongata Rongai, Tuskys / Rimpa" required />
+              </div>
+              <div class="row-2">
+                <div class="form-group">
+                  <label for="hostelOrBuilding">Apartment / Building / Court</label>
+                  <input type="text" id="hostelOrBuilding" placeholder="e.g. Sunrise Court" required />
+                </div>
+                <div class="form-group">
+                  <label for="roomNumber">House / Room No.</label>
+                  <input type="text" id="roomNumber" placeholder="e.g. B12" required />
+                </div>
+              </div>
+              <div class="form-group">
+                <label>Pin Exact Location (Optional)</label>
+                <button type="button" id="pin-location-btn" class="tab-btn" style="width:100%; background:#eef6fc; color:#0b5ed7; border:1px solid #b6dcfe;">📍 Pin My Current GPS Location</button>
+                <input type="hidden" id="pinnedMapUrl" value="" />
+                <small id="pin-status" style="display:block; margin-top:4px; color:#556575;">Tap above while at your pickup spot to attach a Google Maps pin for the rider.</small>
+              </div>
           <div class="form-group">
             <label for="pickupWindow">Preferred Pick-Up Time</label>
             <select id="pickupWindow">
