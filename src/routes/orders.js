@@ -1,7 +1,7 @@
 const express = require('express');
 const { z } = require('zod');
 const pool = require('../db');
-const { SHOP_CONFIG, isFreeIroningActive, normalizeKenyanPhone, calculateOrderTotal } = require('../utils/pricing');
+const { SHOP_CONFIG, applyPricingOverrides, isFreeIroningActive, normalizeKenyanPhone, calculateOrderTotal } = require('../utils/pricing');
 
 const router = express.Router();
 
@@ -135,5 +135,38 @@ router.patch('/admin/orders/:id/payment', requireAdmin, async (req, res) => {
 });
 
 router.delete('/admin/orders/:id', requireAdmin, async (req, res) => { await pool.query('DELETE FROM orders WHERE id = $1', [req.params.id]); res.json({ ok: true }); });
+
+router.put('/admin/pricing', requireAdmin, async (req, res) => {
+  try {
+    const body = req.body || {};
+    const payload = {
+      regularPerKg: Math.max(0, Number(body.regularPerKg ?? SHOP_CONFIG.regularPerKg)),
+      ironingPerPiece: Math.max(0, Number(body.ironingPerPiece ?? SHOP_CONFIG.ironingPerPiece)),
+      freeDeliveryMinKg: Math.max(0, Number(body.freeDeliveryMinKg ?? SHOP_CONFIG.freeDeliveryMinKg)),
+      smallOrderDeliveryFee: Math.max(0, Number(body.smallOrderDeliveryFee ?? SHOP_CONFIG.smallOrderDeliveryFee)),
+      freeIroning: Boolean(body.freeIroning),
+      items: Array.isArray(body.items) ? body.items.map((it) => ({
+        key: String(it.key || ''),
+        price: Math.max(0, Number(it.price || 0)),
+        weightKg: Math.max(0, Number(it.weightKg || 0)),
+      })) : [],
+      areaItems: Array.isArray(body.areaItems) ? body.areaItems.map((ar) => ({
+        key: String(ar.key || ''),
+        price: Math.max(0, Number(ar.price || 0)),
+      })) : [],
+    };
+    applyPricingOverrides(payload);
+    await pool.query(
+      `INSERT INTO shop_settings (id, config_json, updated_at)
+       VALUES (1, $1::jsonb, NOW())
+       ON CONFLICT (id) DO UPDATE SET config_json = EXCLUDED.config_json, updated_at = NOW()`,
+      [JSON.stringify(SHOP_CONFIG)]
+    );
+    res.json({ ok: true, config: { ...SHOP_CONFIG, freeIroning: isFreeIroningActive() } });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: err.message || 'Failed to save pricing' });
+  }
+});
 
 module.exports = router;

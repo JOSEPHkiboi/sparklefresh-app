@@ -1,4 +1,4 @@
-const SHOP_CONFIG = {
+const DEFAULT_SHOP_CONFIG = {
   businessName: 'LAUNDRY EXPRESS',
   tagline: 'Fast, Fresh & Spotless Care.',
   codePrefix: 'LE',
@@ -8,6 +8,7 @@ const SHOP_CONFIG = {
   ironingPerPiece: 100,
   freeDeliveryMinKg: 6,
   smallOrderDeliveryFee: 0,
+  freeIroning: false,
   items: [
     { key: 'duvets', label: 'Duvet', price: 600, unit: 'Ksh 600', weightKg: 2.5 },
     { key: 'twoPieceSuits', label: 'Two-Piece Suit', price: 500, unit: 'Ksh 500', weightKg: 1.2 },
@@ -21,8 +22,54 @@ const SHOP_CONFIG = {
   ],
 };
 
+const SHOP_CONFIG = JSON.parse(JSON.stringify(DEFAULT_SHOP_CONFIG));
+
+function applyPricingOverrides(saved) {
+  if (!saved || typeof saved !== 'object') return;
+  if (typeof saved.regularPerKg === 'number' && saved.regularPerKg >= 0) {
+    SHOP_CONFIG.regularPerKg = saved.regularPerKg;
+  }
+  if (typeof saved.ironingPerPiece === 'number' && saved.ironingPerPiece >= 0) {
+    SHOP_CONFIG.ironingPerPiece = saved.ironingPerPiece;
+  }
+  if (typeof saved.freeDeliveryMinKg === 'number' && saved.freeDeliveryMinKg >= 0) {
+    SHOP_CONFIG.freeDeliveryMinKg = saved.freeDeliveryMinKg;
+  }
+  if (typeof saved.smallOrderDeliveryFee === 'number' && saved.smallOrderDeliveryFee >= 0) {
+    SHOP_CONFIG.smallOrderDeliveryFee = saved.smallOrderDeliveryFee;
+  }
+  if (typeof saved.freeIroning === 'boolean') {
+    SHOP_CONFIG.freeIroning = saved.freeIroning;
+  }
+  if (Array.isArray(saved.items)) {
+    for (const incoming of saved.items) {
+      const target = SHOP_CONFIG.items.find((i) => i.key === incoming.key);
+      if (target) {
+        if (typeof incoming.price === 'number' && incoming.price >= 0) {
+          target.price = incoming.price;
+          target.unit = target.key === 'shoes' ? `Ksh ${incoming.price} / pair` : `Ksh ${incoming.price}`;
+        }
+        if (typeof incoming.weightKg === 'number' && incoming.weightKg >= 0) {
+          target.weightKg = incoming.weightKg;
+        }
+      }
+    }
+  }
+  if (Array.isArray(saved.areaItems)) {
+    for (const incoming of saved.areaItems) {
+      const target = SHOP_CONFIG.areaItems.find((a) => a.key === incoming.key);
+      if (target && typeof incoming.price === 'number' && incoming.price >= 0) {
+        target.price = incoming.price;
+      }
+    }
+  }
+}
+
 function isFreeIroningActive() {
-  return String(process.env.FREE_IRONing_PROMO || process.env.FREE_IRON_PROMO || process.env.FREE_IRONING_PROMO).toLowerCase() === 'true';
+  if (typeof SHOP_CONFIG.freeIroning === 'boolean' && SHOP_CONFIG.freeIroning) return true;
+  return String(
+    process.env.FREE_IRONING_PROMO || process.env.FREE_IRON_PROMO || ''
+  ).toLowerCase() === 'true';
 }
 
 function normalizeKenyanPhone(input) {
@@ -57,8 +104,8 @@ function calculateOrderTotal(payload = {}, overrideKg = null) {
 
   const subtotal = Math.round(kg * SHOP_CONFIG.regularPerKg + ironingCost + itemsTotal + areaTotal);
   const effectiveWeightKg = Number((kg + itemsWeightKg).toFixed(2));
-  const deliveryFee = 0;
   const qualifiesFreeDelivery = effectiveWeightKg >= SHOP_CONFIG.freeDeliveryMinKg;
+  const deliveryFee = qualifiesFreeDelivery ? 0 : Math.max(0, Number(SHOP_CONFIG.smallOrderDeliveryFee || 0));
   const total = subtotal + deliveryFee;
 
   return {
@@ -72,6 +119,7 @@ function calculateOrderTotal(payload = {}, overrideKg = null) {
 
 module.exports = {
   SHOP_CONFIG,
+  applyPricingOverrides,
   isFreeIroningActive,
   normalizeKenyanPhone,
   calculateOrderTotal,

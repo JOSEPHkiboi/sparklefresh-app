@@ -2,6 +2,7 @@ const path = require('path');
 const express = require('express');
 require('dotenv').config();
 const pool = require('./db');
+const { applyPricingOverrides } = require('./utils/pricing');
 const ordersRouter = require('./routes/orders');
 const financeRouter = require('./routes/finance');
 
@@ -27,6 +28,17 @@ async function start() {
       created_at TIMESTAMPTZ DEFAULT NOW()
     );
   `);
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS shop_settings (
+      id INT PRIMARY KEY DEFAULT 1,
+      config_json JSONB NOT NULL,
+      updated_at TIMESTAMPTZ DEFAULT NOW()
+    );
+  `);
+  const savedCfg = await pool.query(`SELECT config_json FROM shop_settings WHERE id = 1`);
+  if (savedCfg.rows.length) {
+    applyPricingOverrides(savedCfg.rows[0].config_json);
+  }
   app.listen(PORT, () => console.log(`LAUNDRY EXPRESS running on http://localhost:${PORT}`));
 }
 

@@ -58,7 +58,8 @@
     <div id="dashboard" class="hidden">
       <div class="tabs">
         <button type="button" class="tab-btn active" id="nav-orders" onclick="switchView('orders')">📦 Orders & Weigh-In</button>
-        <button type="button" class="tab-btn" id="nav-finance" onclick="switchView('finance')">📊 Profit & Loss / Expenses</button>
+        <button type="button" class="tab-btn" id="nav-finance" onclick="switchView('finance')">📊 Profit & Loss</button>
+        <button type="button" class="tab-btn" id="nav-pricing" onclick="switchView('pricing')">🏷️ Prices & Rates</button>
       </div>
 
       <div id="view-orders">
@@ -155,7 +156,62 @@
         </div>
       </div>
     </div>
-  </main>
+  
+      <div id="view-pricing" class="hidden">
+        <div class="card">
+          <div class="card-title">
+            <span>🏷️ Edit Live Service Prices & Delivery Rules</span>
+            <button type="button" class="btn-sm" onclick="loadPricingEditor()">↻ Reload</button>
+          </div>
+          <p style="font-size:0.83rem; color:var(--muted); margin-bottom:12px;">
+            Changes save permanently to PostgreSQL and update the customer booking calculator immediately.
+          </p>
+          <div id="pr-err" class="error-msg hidden" style="margin-bottom:10px;"></div>
+          <div id="pr-ok" class="sync-note hidden">✅ Prices updated and live for all new customers!</div>
+
+          <form id="pricing-form">
+            <div class="row-2">
+              <div class="form-group">
+                <label for="pr-regularPerKg">Regular Wash (Ksh / kg)</label>
+                <input type="number" id="pr-regularPerKg" min="0" step="1" required />
+              </div>
+              <div class="form-group">
+                <label for="pr-ironingPerPiece">Steam Ironing (Ksh / piece)</label>
+                <input type="number" id="pr-ironingPerPiece" min="0" step="1" required />
+              </div>
+            </div>
+
+            <div class="row-2">
+              <div class="form-group">
+                <label for="pr-freeDeliveryMinKg">Free Delivery Minimum (kg)</label>
+                <input type="number" id="pr-freeDeliveryMinKg" min="0" step="0.5" required />
+              </div>
+              <div class="form-group">
+                <label for="pr-smallOrderDeliveryFee">Small-Order Delivery Fee (Ksh)</label>
+                <input type="number" id="pr-smallOrderDeliveryFee" min="0" step="1" required />
+              </div>
+            </div>
+
+            <div class="form-group" style="display:flex; align-items:center; gap:8px; margin:8px 0 14px;">
+              <input type="checkbox" id="pr-freeIroning" style="width:auto; transform:scale(1.2);" />
+              <label for="pr-freeIroning" style="margin:0; cursor:pointer;">Activate FREE Steam Ironing Promo (Ksh 0/pc)</label>
+            </div>
+
+            <div style="font-weight:700; font-size:0.9rem; margin:12px 0 8px; color:var(--blue-dark);">
+              Special Items (Price in Ksh & Weight Contribution in kg)
+            </div>
+            <div id="pr-items-container"></div>
+
+            <div style="font-weight:700; font-size:0.9rem; margin:14px 0 8px; color:var(--blue-dark);">
+              Area-Based Items (Carpets)
+            </div>
+            <div id="pr-area-container"></div>
+
+            <button type="submit" id="pr-save-btn" class="btn-primary" style="width:100%; margin-top:12px;">💾 Save All Prices</button>
+          </form>
+        </div>
+      </div>
+    </main>
   <script>
     const STATUSES = ['PENDING_PICKUP','PICKED_UP','WASHING','DRYING_IRONING','OUT_FOR_DELIVERY','DELIVERED','CANCELLED'];
     let adminPin = sessionStorage.getItem('le_admin_pin') || '';
@@ -384,6 +440,109 @@
       refreshAll();
     });
     if (adminPin) refreshAll();
+  
+    let currentPricingCfg = null;
+
+    async function loadPricingEditor() {
+      const errBox = document.getElementById('pr-err');
+      errBox.classList.add('hidden');
+      try {
+        const res = await fetch('/api/config?t=' + Date.now());
+        const cfg = await res.json();
+        currentPricingCfg = cfg;
+        document.getElementById('pr-regularPerKg').value = cfg.regularPerKg ?? 80;
+        document.getElementById('pr-ironingPerPiece').value = cfg.ironingPerPiece ?? 100;
+        document.getElementById('pr-freeDeliveryMinKg').value = cfg.freeDeliveryMinKg ?? 6;
+        document.getElementById('pr-smallOrderDeliveryFee').value = cfg.smallOrderDeliveryFee ?? 0;
+        document.getElementById('pr-freeIroning').checked = Boolean(cfg.freeIroning);
+
+        document.getElementById('pr-items-container').innerHTML = (cfg.items || []).map((it) => `
+          <div class="row-2" style="background:#f8fbff; padding:8px; border-radius:8px; border:1px solid var(--border); margin-bottom:8px;">
+            <div class="form-group" style="margin:0;">
+              <label for="pr-item-price-${it.key}">${it.label} Price (Ksh)</label>
+              <input type="number" id="pr-item-price-${it.key}" min="0" step="1" value="${it.price}" required />
+            </div>
+            <div class="form-group" style="margin:0;">
+              <label for="pr-item-wt-${it.key}">${it.label} Weight (kg)</label>
+              <input type="number" id="pr-item-wt-${it.key}" min="0" step="0.1" value="${it.weightKg ?? 0}" required />
+            </div>
+          </div>
+        `).join('');
+
+        document.getElementById('pr-area-container').innerHTML = (cfg.areaItems || []).map((ar) => `
+          <div class="form-group" style="background:#f8fbff; padding:8px; border-radius:8px; border:1px solid var(--border); margin-bottom:8px;">
+            <label for="pr-area-price-${ar.key}">${ar.label} Price (Ksh / ${ar.unit})</label>
+            <input type="number" id="pr-area-price-${ar.key}" min="0" step="1" value="${ar.price}" required />
+          </div>
+        `).join('');
+      } catch (err) {
+        errBox.textContent = err.message || 'Failed to load prices';
+        errBox.classList.remove('hidden');
+      }
+    }
+
+    document.getElementById('pricing-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errBox = document.getElementById('pr-err');
+      const okBox = document.getElementById('pr-ok');
+      const saveBtn = document.getElementById('pr-save-btn');
+      errBox.classList.add('hidden');
+      okBox.classList.add('hidden');
+      saveBtn.disabled = true;
+      saveBtn.textContent = 'Saving...';
+
+      try {
+        const itemsPayload = (currentPricingCfg?.items || []).map((it) => ({
+          key: it.key,
+          price: Number(document.getElementById(`pr-item-price-${it.key}`).value),
+          weightKg: Number(document.getElementById(`pr-item-wt-${it.key}`).value),
+        }));
+        const areaPayload = (currentPricingCfg?.areaItems || []).map((ar) => ({
+          key: ar.key,
+          price: Number(document.getElementById(`pr-area-price-${ar.key}`).value),
+        }));
+
+        const res = await fetch('/api/admin/pricing', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json', 'x-admin-pin': adminPin },
+          body: JSON.stringify({
+            regularPerKg: Number(document.getElementById('pr-regularPerKg').value),
+            ironingPerPiece: Number(document.getElementById('pr-ironingPerPiece').value),
+            freeDeliveryMinKg: Number(document.getElementById('pr-freeDeliveryMinKg').value),
+            smallOrderDeliveryFee: Number(document.getElementById('pr-smallOrderDeliveryFee').value),
+            freeIroning: document.getElementById('pr-freeIroning').checked,
+            items: itemsPayload,
+            areaItems: areaPayload,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Failed to save prices');
+        currentPricingCfg = data.config;
+        okBox.classList.remove('hidden');
+        setTimeout(() => okBox.classList.add('hidden'), 4000);
+      } catch (err) {
+        errBox.textContent = err.message;
+        errBox.classList.remove('hidden');
+      } finally {
+        saveBtn.disabled = false;
+        saveBtn.textContent = '💾 Save All Prices';
+      }
+    });
+
+    const origSwitchView = window.switchView;
+    window.switchView = function(view) {
+      if (typeof origSwitchView === 'function') origSwitchView(view);
+      const isPricing = view === 'pricing';
+      document.getElementById('view-pricing').classList.toggle('hidden', !isPricing);
+      document.getElementById('nav-pricing').classList.toggle('active', isPricing);
+      if (isPricing) {
+        document.getElementById('view-orders').classList.add('hidden');
+        document.getElementById('view-finance').classList.add('hidden');
+        document.getElementById('nav-orders').classList.remove('active');
+        document.getElementById('nav-finance').classList.remove('active');
+        loadPricingEditor();
+      }
+    };
   </script>
 </body>
 </html>
