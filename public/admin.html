@@ -201,6 +201,24 @@
               Special Items (Price in Ksh & Weight Contribution in kg)
             </div>
             <div id="pr-items-container"></div>
+          <div id="new-service-box" style="background:#f0fdf4; border:1px dashed #4ade80; border-radius:10px; padding:10px; margin:10px 0 14px;">
+            <div style="font-weight:700; font-size:0.86rem; color:#166534; margin-bottom:8px;">➕ Add New Service / Item (e.g. Bags, Curtains, Sneakers)</div>
+            <div class="form-group" style="margin-bottom:8px;">
+              <label for="new-svc-label">Service / Item Name</label>
+              <input type="text" id="new-svc-label" placeholder="e.g. Backpack / Bag" />
+            </div>
+            <div class="row-2" style="margin-bottom:8px;">
+              <div class="form-group" style="margin:0;">
+                <label for="new-svc-price">Price (Ksh)</label>
+                <input type="number" id="new-svc-price" min="0" step="1" placeholder="250" />
+              </div>
+              <div class="form-group" style="margin:0;">
+                <label for="new-svc-wt">Est. Weight (kg, optional)</label>
+                <input type="number" id="new-svc-wt" min="0" step="0.1" value="0" />
+              </div>
+            </div>
+            <button type="button" id="add-svc-btn" class="btn-secondary" style="width:100%; border-color:#16a34a; color:#166534; font-weight:700;">+ Add Service & Save</button>
+          </div>
 
             <div style="font-weight:700; font-size:0.9rem; margin:14px 0 8px; color:var(--blue-dark);">
               Area-Based Items (Carpets)
@@ -456,18 +474,33 @@
         document.getElementById('pr-smallOrderDeliveryFee').value = cfg.smallOrderDeliveryFee ?? 0;
         document.getElementById('pr-freeIroning').checked = Boolean(cfg.freeIroning);
 
-        document.getElementById('pr-items-container').innerHTML = (cfg.items || []).map((it) => `
-          <div class="row-2" style="background:#f8fbff; padding:8px; border-radius:8px; border:1px solid var(--border); margin-bottom:8px;">
-            <div class="form-group" style="margin:0;">
-              <label for="pr-item-price-${it.key}">${it.label} Price (Ksh)</label>
-              <input type="number" id="pr-item-price-${it.key}" min="0" step="1" value="${it.price}" required />
+        window.renderAdminItemsList = function() {
+          document.getElementById('pr-items-container').innerHTML = (currentPricingCfg?.items || []).map((it) => `
+            <div style="background:#f8fbff; padding:8px; border-radius:8px; border:1px solid var(--border); margin-bottom:8px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                <strong style="font-size:0.85rem;">${it.label}</strong>
+                ${it.custom ? `<button type="button" onclick="removeCustomService('${it.key}')" style="background:#fee2e2; color:#b91c1c; border:none; border-radius:6px; padding:2px 8px; font-size:0.75rem; cursor:pointer;">Remove</button>` : ''}
+              </div>
+              <div class="row-2">
+                <div class="form-group" style="margin:0;">
+                  <label for="pr-item-price-${it.key}">Price (Ksh)</label>
+                  <input type="number" id="pr-item-price-${it.key}" min="0" step="1" value="${it.price}" required />
+                </div>
+                <div class="form-group" style="margin:0;">
+                  <label for="pr-item-wt-${it.key}">Weight (kg)</label>
+                  <input type="number" id="pr-item-wt-${it.key}" min="0" step="0.1" value="${it.weightKg ?? 0}" required />
+                </div>
+              </div>
             </div>
-            <div class="form-group" style="margin:0;">
-              <label for="pr-item-wt-${it.key}">${it.label} Weight (kg)</label>
-              <input type="number" id="pr-item-wt-${it.key}" min="0" step="0.1" value="${it.weightKg ?? 0}" required />
-            </div>
-          </div>
-        `).join('');
+          `).join('');
+        };
+        window.removeCustomService = function(key) {
+          if (!currentPricingCfg || !Array.isArray(currentPricingCfg.items)) return;
+          currentPricingCfg.items = currentPricingCfg.items.filter((it) => it.key !== key);
+          window.renderAdminItemsList();
+          document.getElementById('pricing-form').dispatchEvent(new Event('submit'));
+        };
+        window.renderAdminItemsList();
 
         document.getElementById('pr-area-container').innerHTML = (cfg.areaItems || []).map((ar) => `
           <div class="form-group" style="background:#f8fbff; padding:8px; border-radius:8px; border:1px solid var(--border); margin-bottom:8px;">
@@ -494,6 +527,8 @@
       try {
         const itemsPayload = (currentPricingCfg?.items || []).map((it) => ({
           key: it.key,
+          label: it.label,
+          custom: Boolean(it.custom),
           price: Number(document.getElementById(`pr-item-price-${it.key}`).value),
           weightKg: Number(document.getElementById(`pr-item-wt-${it.key}`).value),
         }));

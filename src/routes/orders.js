@@ -148,11 +148,18 @@ router.put('/admin/pricing', requireAdmin, async (req, res) => {
       freeDeliveryMinKg: Math.max(0, Number(body.freeDeliveryMinKg ?? SHOP_CONFIG.freeDeliveryMinKg)),
       smallOrderDeliveryFee: Math.max(0, Number(body.smallOrderDeliveryFee ?? SHOP_CONFIG.smallOrderDeliveryFee)),
       freeIroning: Boolean(body.freeIroning),
-      items: Array.isArray(body.items) ? body.items.map((it) => ({
-        key: String(it.key || ''),
-        price: Math.max(0, Number(it.price || 0)),
-        weightKg: Math.max(0, Number(it.weightKg || 0)),
-      })) : [],
+      items: Array.isArray(body.items) ? body.items.map((it) => {
+        const price = Math.max(0, Number(it.price || 0));
+        const label = String(it.label || '').trim();
+        return {
+          key: String(it.key || '').trim(),
+          ...(label ? { label } : {}),
+          unit: `Ksh ${price}`,
+          price,
+          weightKg: Math.max(0, Number(it.weightKg || 0)),
+          ...(it.custom ? { custom: true } : {}),
+        };
+      }).filter((it) => it.key) : [],
       areaItems: Array.isArray(body.areaItems) ? body.areaItems.map((ar) => ({
         key: String(ar.key || ''),
         price: Math.max(0, Number(ar.price || 0)),

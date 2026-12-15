@@ -42,9 +42,15 @@ function applyPricingOverrides(saved) {
     SHOP_CONFIG.freeIroning = saved.freeIroning;
   }
   if (Array.isArray(saved.items)) {
+    const incomingKeys = new Set(saved.items.map((it) => it && it.key).filter(Boolean));
+    SHOP_CONFIG.items = SHOP_CONFIG.items.filter((it) => !it.custom || incomingKeys.has(it.key));
     for (const incoming of saved.items) {
+      if (!incoming || !incoming.key) continue;
       const target = SHOP_CONFIG.items.find((i) => i.key === incoming.key);
       if (target) {
+        if (typeof incoming.label === 'string' && incoming.label.trim()) {
+          target.label = incoming.label.trim();
+        }
         if (typeof incoming.price === 'number' && incoming.price >= 0) {
           target.price = incoming.price;
           target.unit = target.key === 'shoes' ? `Ksh ${incoming.price} / pair` : `Ksh ${incoming.price}`;
@@ -52,6 +58,17 @@ function applyPricingOverrides(saved) {
         if (typeof incoming.weightKg === 'number' && incoming.weightKg >= 0) {
           target.weightKg = incoming.weightKg;
         }
+      } else if (typeof incoming.label === 'string' && incoming.label.trim()) {
+        const price = Math.max(0, Number(incoming.price || 0));
+        const weightKg = Math.max(0, Number(incoming.weightKg || 0));
+        SHOP_CONFIG.items.push({
+          key: String(incoming.key).trim(),
+          label: incoming.label.trim(),
+          price,
+          unit: `Ksh ${price}`,
+          weightKg,
+          custom: true,
+        });
       }
     }
   }
