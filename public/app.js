@@ -432,6 +432,7 @@ async function lookupOrder(code) {
       else if (idx === currentIdx) { cls += ' current'; badge = 'NOW'; }
       return `<div class="${cls}"><span>${stage.label}</span><span>${badge}</span></div>`;
     }).join('');
+    mountTrackMpesa(o);
     resBox.classList.remove('hidden');
   } catch (err) {
     errBox.textContent = err.message;
@@ -507,6 +508,81 @@ if (manualBtn) {
       msgEl.textContent = "⚠️ " + err.message;
     } finally {
       manualBtn.disabled = false;
+    }
+  });
+}
+
+
+function mountTrackMpesa(order) {
+  const slot = document.getElementById("track-mpesa-slot");
+  if (!slot || !order) return;
+  if (order.payment_status === "PAID") {
+    slot.innerHTML = `<div style="background:#f0fdf4;border:1px solid #86efac;border-radius:10px;padding:10px;margin-top:10px;font-size:0.85rem;color:#166534;">✅ Payment Confirmed${order.mpesa_receipt ? " • Receipt: <strong>" + order.mpesa_receipt + "</strong>" : ""}</div>`;
+    return;
+  }
+  const till = cfg.tillNumber || "4812830";
+  slot.innerHTML = `
+    <div style="background:#f0fdf4; border:1px solid #86efac; border-radius:12px; padding:12px; margin-top:12px;">
+      <div style="font-weight:700; color:#166534; font-size:0.95rem; margin-bottom:4px;">💳 Complete Payment via M-Pesa</div>
+      <div style="font-size:0.82rem; color:#14532d; margin-bottom:8px;">
+        Buy Goods Till: <strong>${till}</strong> • Amount: <strong>Ksh ${order.final_total}</strong>
+      </div>
+      <div style="display:flex; gap:8px; margin-bottom:8px;">
+        <input type="tel" id="tr-mpesa-phone" value="${order.phone || ""}" placeholder="07XXXXXXXX" style="flex:1; padding:8px 10px; border:1px solid #bbf7d0; border-radius:8px;" />
+        <button type="button" id="tr-mpesa-stk-btn" class="btn-primary" style="background:#16a34a; white-space:nowrap;">Send Prompt</button>
+      </div>
+      <div id="tr-mpesa-msg" style="font-size:0.8rem; color:#166534; margin-bottom:6px;">${order.mpesa_receipt ? "⏳ Receipt " + order.mpesa_receipt + " submitted (awaiting staff verification)" : ""}</div>
+      <details style="font-size:0.82rem; color:#14532d;">
+        <summary style="cursor:pointer; font-weight:600;">Paid Till ${till} manually? Enter M-Pesa Code</summary>
+        <div style="display:flex; gap:8px; margin-top:8px;">
+          <input type="text" id="tr-mpesa-code" placeholder="e.g. SL48K92P1Q" style="flex:1; padding:8px 10px; border:1px solid #bbf7d0; border-radius:8px; text-transform:uppercase;" />
+          <button type="button" id="tr-mpesa-manual-btn" class="btn-secondary" style="white-space:nowrap;">Save Code</button>
+        </div>
+      </details>
+    </div>`;
+
+  document.getElementById("tr-mpesa-stk-btn").addEventListener("click", async (e) => {
+    const btn = e.currentTarget;
+    const msgEl = document.getElementById("tr-mpesa-msg");
+    const phone = document.getElementById("tr-mpesa-phone").value.trim();
+    btn.disabled = true;
+    btn.textContent = "Sending...";
+    try {
+      const res = await fetch("/api/mpesa/stkpush", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ orderCode: order.order_code, phone })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to send M-Pesa prompt");
+      msgEl.textContent = "📲 " + data.message;
+    } catch (err) {
+      msgEl.textContent = "⚠️ " + err.message;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Send Prompt";
+    }
+  });
+
+  document.getElementById("tr-mpesa-manual-btn").addEventListener("click", async (e) => {
+    const btn = e.currentTarget;
+    const msgEl = document.getElementById("tr-mpesa-msg");
+    const receipt = document.getElementById("tr-mpesa-code").value.trim();
+    if (!receipt) return;
+    btn.disabled = true;
+    try {
+      const res = await fetch(`/api/orders/${encodeURIComponent(order.order_code)}/receipt`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ receipt })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Could not save receipt code");
+      msgEl.textContent = "✅ Receipt " + data.order.mpesa_receipt + " saved for staff verification.";
+    } catch (err) {
+      msgEl.textContent = "⚠️ " + err.message;
+    } finally {
+      btn.disabled = false;
     }
   });
 }
