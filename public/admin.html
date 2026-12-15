@@ -305,7 +305,7 @@
             <div class="action-row">
               <input type="number" step="0.1" min="0" id="kg-${o.id}" placeholder="Scale kg" value="${o.actual_kg ?? o.estimated_kg}" style="padding:7px 10px; font-size:0.9rem; width:100px;" />
               <button type="button" class="btn-sm btn-green" onclick="saveWeight(${o.id})">Save Weight</button>
-              <button type="button" class="btn-sm" style="background:${isPaid ? '#64748b' : '#15803d'};" onclick="togglePaid(${o.id}, '${isPaid ? 'UNPAID' : 'PAID'}')">${isPaid ? 'Mark Unpaid' : 'Mark Paid'}</button>
+              <button type="button" class="btn-sm" style="background:${isPaid ? '#64748b' : '#15803d'};" onclick="togglePaid(${o.id}, '${isPaid ? 'UNPAID' : 'PAID'}')">${isPaid ? 'Mark Unpaid' : 'Mark Paid'}</button>${o.mpesa_receipt ? `<span class="badge badge-paid">M-Pesa: ${o.mpesa_receipt}</span>` : ''}<span style="display:none"></button>
             </div>
             <div class="action-row">
               <select id="st-${o.id}" style="padding:7px 10px; font-size:0.88rem;">

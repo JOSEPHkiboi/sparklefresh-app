@@ -344,6 +344,7 @@ document.getElementById('booking-form').addEventListener('submit', async (e) => 
       notes: notesRaw,
     });
 
+    if (typeof setupMpesaBox === 'function' && data.order) setupMpesaBox(data.order);
     const previewEl = document.getElementById('res-whatsapp-preview');
     if (previewEl) previewEl.textContent = lastWhatsappMessage;
 
@@ -441,6 +442,74 @@ async function lookupOrder(code) {
 document.getElementById('track-btn').addEventListener('click', () => lookupOrder(document.getElementById('track-code-input').value.trim()));
 const savedCode = localStorage.getItem('le_last_code');
 if (savedCode) document.getElementById('track-code-input').value = savedCode;
+
+
+let activeOrderCode = "";
+function setupMpesaBox(order) {
+  if (!order) return;
+  activeOrderCode = order.order_code || "";
+  const tillEl = document.getElementById("mpesa-till-num");
+  if (tillEl) tillEl.textContent = cfg.tillNumber || "4812830";
+  const phoneEl = document.getElementById("mpesa-stk-phone");
+  if (phoneEl && order.phone) phoneEl.value = order.phone;
+  const msgEl = document.getElementById("mpesa-stk-msg");
+  if (msgEl) {
+    msgEl.textContent = order.payment_status === "PAID"
+      ? "✅ Paid" + (order.mpesa_receipt ? " (" + order.mpesa_receipt + ")" : "")
+      : "";
+  }
+}
+
+const stkBtn = document.getElementById("mpesa-stk-btn");
+if (stkBtn) {
+  stkBtn.addEventListener("click", async () => {
+    const msgEl = document.getElementById("mpesa-stk-msg");
+    const phone = document.getElementById("mpesa-stk-phone").value.trim();
+    if (!activeOrderCode) return;
+    stkBtn.disabled = true;
+    stkBtn.textContent = "Sending...";
+    msgEl.textContent = "";
+    try {
+      const res = await fetch("/api/mpesa/stkpush", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ orderCode: activeOrderCode, phone })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to send M-Pesa prompt");
+      msgEl.textContent = "📲 " + data.message;
+    } catch (err) {
+      msgEl.textContent = "⚠️ " + err.message;
+    } finally {
+      stkBtn.disabled = false;
+      stkBtn.textContent = "Send Prompt";
+    }
+  });
+}
+
+const manualBtn = document.getElementById("mpesa-manual-btn");
+if (manualBtn) {
+  manualBtn.addEventListener("click", async () => {
+    const msgEl = document.getElementById("mpesa-stk-msg");
+    const receipt = document.getElementById("mpesa-manual-code").value.trim();
+    if (!activeOrderCode || !receipt) return;
+    manualBtn.disabled = true;
+    try {
+      const res = await fetch(`/api/orders/${encodeURIComponent(activeOrderCode)}/receipt`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ receipt })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Could not save receipt code");
+      msgEl.textContent = "✅ Receipt " + data.order.mpesa_receipt + " saved for staff verification.";
+    } catch (err) {
+      msgEl.textContent = "⚠️ " + err.message;
+    } finally {
+      manualBtn.disabled = false;
+    }
+  });
+}
 
 fetch('/api/config').then((r) => r.json()).then((data) => {
   cfg = { ...cfg, ...data };

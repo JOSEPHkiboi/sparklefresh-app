@@ -145,7 +145,26 @@
             <div style="font-size:0.75rem; color:#556575; word-break:break-all; margin-bottom:8px;">
               <strong>Generated Link:</strong> <span id="wa-debug-url"></span> • <a id="wa-test-short" href="https://wa.me/254793768322?text=Hello%20Laundry%20Express%20Test" target="_blank" rel="noopener">Test Short Link</a>
             </div>
-            <a id="res-whatsapp" href="#" class="btn-whatsapp">📲 Send Order on WhatsApp (0793 768 322)</a>
+            
+      <div id="mpesa-pay-box" style="background:#f0fdf4; border:1px solid #86efac; border-radius:12px; padding:12px; margin:12px 0;">
+        <div style="font-weight:700; color:#166534; font-size:0.95rem; margin-bottom:4px;">💳 Pay via M-Pesa</div>
+        <div id="mpesa-till-banner" style="font-size:0.82rem; color:#14532d; margin-bottom:8px;">
+          Buy Goods Till: <strong id="mpesa-till-num">4812830</strong>
+        </div>
+        <div style="display:flex; gap:8px; margin-bottom:8px;">
+          <input type="tel" id="mpesa-stk-phone" placeholder="07XXXXXXXX" style="flex:1; padding:8px 10px; border:1px solid #bbf7d0; border-radius:8px;" />
+          <button type="button" id="mpesa-stk-btn" class="btn-primary" style="background:#16a34a; white-space:nowrap;">Send Prompt</button>
+        </div>
+        <div id="mpesa-stk-msg" style="font-size:0.8rem; color:#166534; margin-bottom:8px;"></div>
+        <details style="font-size:0.82rem; color:#14532d;">
+          <summary style="cursor:pointer; font-weight:600;">Paid Till manually? Enter M-Pesa Code</summary>
+          <div style="display:flex; gap:8px; margin-top:8px;">
+            <input type="text" id="mpesa-manual-code" placeholder="e.g. SL48K92P1Q" style="flex:1; padding:8px 10px; border:1px solid #bbf7d0; border-radius:8px; text-transform:uppercase;" />
+            <button type="button" id="mpesa-manual-btn" class="btn-secondary" style="white-space:nowrap;">Save Code</button>
+          </div>
+        </details>
+      </div>
+      <a id="res-whatsapp" href="#" class="btn-whatsapp">📲 Send Order on WhatsApp (0793 768 322)</a>
             <button type="button" id="share-whatsapp-btn" class="tab-btn" style="width:100%; margin-top:8px; background:#128c7e; color:#ffffff; font-weight:700; padding:12px; border-radius:10px;">📤 Send via WhatsApp Business / Share</button>
             <button type="button" id="copy-whatsapp-btn" class="tab-btn" style="width:100%; margin-top:8px; background:#e8f5e9; color:#1b5e20; font-weight:600;">📋 Copy Order Details</button>
         <button id="new-order-btn" class="tab-btn" style="width:100%; margin-top:10px; background:#eef3fa;">+ Place Another Order</button>
@@ -281,6 +300,6 @@
     </div>
   </div>
 
-  <script src="/app.js?v=11"></script>
+  <script src="/app.js?v=13"></script>
 </body>
 </html>
