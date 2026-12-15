@@ -1,5 +1,5 @@
 let cfg = {
-  businessName: 'LAUNDRY EXPRESS',
+  businessName: 'AKIWA EXPRESS LAUNDRY',
   tagline: 'Fast, Fresh & Spotless Care.',
   phoneDisplay: '0793 768 322',
   whatsappNumber: '254793768322',
@@ -265,7 +265,7 @@ function buildWhatsappMessage({ order, customerName, phone, areaLocation, hostel
   }
 
   const lines = [
-    `*LAUNDRY EXPRESS ORDER: ${order.order_code}*`,
+    `*AKIWA EXPRESS LAUNDRY ORDER: ${order.order_code}*`,
     `Name: ${customerName}`,
     `Phone: ${phone}`,
     `Area: ${areaLocation}`,

@@ -7,12 +7,12 @@ const ordersRouter = require('./routes/orders');
 const financeRouter = require('./routes/finance');
 
 const app = express();
-const PORT = process.env.PORT || 5005;
+const PORT = process.env.PORT || 5006;
 
 app.use(express.json());
 app.use(express.static(path.join(__dirname, '..', 'public')));
 
-app.get('/health', (_req, res) => res.json({ status: 'ok', service: 'LAUNDRY EXPRESS' }));
+app.get('/health', (_req, res) => res.json({ status: 'ok', service: 'AKIWA EXPRESS LAUNDRY' }));
 app.use('/api', ordersRouter);
 app.use('/api/admin', financeRouter);
 
@@ -39,7 +39,7 @@ async function start() {
   if (savedCfg.rows.length) {
     applyPricingOverrides(savedCfg.rows[0].config_json);
   }
-  app.listen(PORT, () => console.log(`LAUNDRY EXPRESS running on http://localhost:${PORT}`));
+  app.listen(PORT, () => console.log(`AKIWA EXPRESS LAUNDRY running on http://localhost:${PORT}`));
 }
 
 start().catch((err) => {

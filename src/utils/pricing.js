@@ -1,7 +1,7 @@
 const DEFAULT_SHOP_CONFIG = {
-  businessName: 'LAUNDRY EXPRESS',
+  businessName: 'AKIWA EXPRESS LAUNDRY',
   tagline: 'Fast, Fresh & Spotless Care.',
-  codePrefix: 'LE',
+  codePrefix: 'AE',
   phoneDisplay: process.env.SHOP_PHONE_DISPLAY || '0793 768 322',
   whatsappNumber: process.env.WHATSAPP_NUMBER || '254793768322',
   regularPerKg: 80,
