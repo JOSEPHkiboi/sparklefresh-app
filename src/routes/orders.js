@@ -2,6 +2,7 @@ const express = require('express');
 const { z } = require('zod');
 const pool = require('../db');
 const { SHOP_CONFIG, applyPricingOverrides, isFreeIroningActive, normalizeKenyanPhone, calculateOrderTotal } = require('../utils/pricing');
+const { getMpesaConfig, initiateStkPush } = require('../utils/mpesa');
 
 const router = express.Router();
 
@@ -29,6 +30,8 @@ router.get('/config', (_req, res) => {
   res.json({
     ...SHOP_CONFIG,
     freeIroning: isFreeIroningActive(),
+    tillNumber: process.env.MPESA_TILL_NUMBER || '',
+    mpesaEnabled: getMpesaConfig().isConfigured,
   });
 });
 
@@ -166,6 +169,94 @@ router.put('/admin/pricing', requireAdmin, async (req, res) => {
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: err.message || 'Failed to save pricing' });
+  }
+});
+
+
+router.post('/mpesa/stkpush', async (req, res) => {
+  try {
+    const code = String(req.body.orderCode || '').toUpperCase().trim();
+    const phoneInput = String(req.body.phone || '').trim();
+    if (!code) return res.status(400).json({ error: 'Order code is required' });
+
+    const found = await pool.query(`SELECT * FROM orders WHERE order_code = $1`, [code]);
+    if (!found.rows.length) return res.status(404).json({ error: 'Order not found' });
+
+    const order = found.rows[0];
+    if (order.payment_status === 'PAID') {
+      return res.json({ ok: true, alreadyPaid: true, message: 'Order is already paid.' });
+    }
+
+    const amount = Number(order.final_total || order.estimated_total || 0);
+    if (amount <= 0) return res.status(400).json({ error: 'Invalid order amount' });
+
+    const stk = await initiateStkPush({
+      phone: phoneInput || order.phone,
+      amount,
+      orderCode: order.order_code,
+    });
+
+    await pool.query(
+      `UPDATE orders SET mpesa_checkout_id = $1, updated_at = NOW() WHERE id = $2`,
+      [stk.checkoutRequestId, order.id]
+    );
+
+    res.json({
+      ok: true,
+      checkoutRequestId: stk.checkoutRequestId,
+      message: stk.customerMessage,
+    });
+  } catch (err) {
+    console.error('STK Push error:', err.message);
+    res.status(400).json({ error: err.message || 'Failed to send M-Pesa prompt' });
+  }
+});
+
+router.post('/mpesa/callback', async (req, res) => {
+  try {
+    const stkCallback = req.body?.Body?.stkCallback;
+    if (!stkCallback) return res.json({ ResultCode: 0, ResultDesc: 'Accepted' });
+
+    const checkoutId = stkCallback.CheckoutRequestID;
+    const resultCode = Number(stkCallback.ResultCode);
+
+    if (resultCode === 0 && checkoutId) {
+      const items = stkCallback.CallbackMetadata?.Item || [];
+      const receiptItem = items.find((i) => i.Name === 'MpesaReceiptNumber');
+      const receipt = receiptItem ? String(receiptItem.Value) : 'MPESA-PAID';
+
+      await pool.query(
+        `UPDATE orders
+         SET payment_status = 'PAID', mpesa_receipt = $1, updated_at = NOW()
+         WHERE mpesa_checkout_id = $2`,
+        [receipt, checkoutId]
+      );
+    }
+    res.json({ ResultCode: 0, ResultDesc: 'Accepted' });
+  } catch (err) {
+    console.error('M-Pesa callback error:', err);
+    res.json({ ResultCode: 0, ResultDesc: 'Accepted' });
+  }
+});
+
+router.post('/orders/:code/receipt', async (req, res) => {
+  try {
+    const code = String(req.params.code || '').toUpperCase().trim();
+    const receipt = String(req.body.receipt || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (receipt.length < 6) {
+      return res.status(400).json({ error: 'Enter a valid M-Pesa confirmation code (e.g. SL48K92P1Q)' });
+    }
+    const updated = await pool.query(
+      `UPDATE orders
+       SET mpesa_receipt = $1, updated_at = NOW()
+       WHERE order_code = $2
+       RETURNING order_code, payment_status, mpesa_receipt`,
+      [receipt, code]
+    );
+    if (!updated.rows.length) return res.status(404).json({ error: 'Order not found' });
+    res.json({ ok: true, order: updated.rows[0] });
+  } catch (err) {
+    res.status(500).json({ error: err.message || 'Failed to save receipt' });
   }
 });
 

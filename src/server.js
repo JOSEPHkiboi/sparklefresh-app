@@ -39,6 +39,10 @@ async function start() {
   if (savedCfg.rows.length) {
     applyPricingOverrides(savedCfg.rows[0].config_json);
   }
+  await pool.query(`
+    ALTER TABLE orders ADD COLUMN IF NOT EXISTS mpesa_receipt VARCHAR(40);
+    ALTER TABLE orders ADD COLUMN IF NOT EXISTS mpesa_checkout_id VARCHAR(80);
+  `);
   app.listen(PORT, () => console.log(`AKIWA EXPRESS LAUNDRY running on http://localhost:${PORT}`));
 }
 
