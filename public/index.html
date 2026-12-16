@@ -6,6 +6,12 @@
   <title>AKIWA EXPRESS LAUNDRY | Wash, Steam Iron & Doorstep Delivery</title>
   <link rel="stylesheet" href="/styles.css" />
   <style>#res-whatsapp-preview, #wa-debug-url { display: none !important; }</style>
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#0f2942" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Akiwa Laundry" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
 </head>
 <body>
   <header class="topbar">
@@ -21,6 +27,13 @@
       </div>
     </div>
   </header>
+  <div id="pwa-install-banner" style="display:none; background:#e0f2fe; border-bottom:1px solid #bae6fd; padding:10px 14px; align-items:center; justify-content:space-between; gap:10px;">
+    <div style="font-size:0.84rem; color:#0c4a6e;">
+      <strong>📲 Install Akiwa Express</strong><br />
+      <span>Add to your home screen for 1-tap booking & tracking</span>
+    </div>
+    <button type="button" id="pwa-install-btn" style="background:#0284c7; color:#fff; border:none; border-radius:8px; padding:8px 12px; font-weight:700; font-size:0.82rem; white-space:nowrap; cursor:pointer;">Install App</button>
+  </div>
 
   <section class="hero">
     <div class="hero-inner">
@@ -309,6 +322,6 @@
     </div>
   </div>
 
-  <script src="/app.js?v=16"></script>
+  <script src="/app.js?v=17"></script>
 </body>
 </html>

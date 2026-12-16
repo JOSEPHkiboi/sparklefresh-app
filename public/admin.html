@@ -32,6 +32,12 @@
     .period-btn.active { background: var(--blue-main); color: #fff; border-color: var(--blue-main); }
     .sync-note { background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; font-size: 0.8rem; padding: 8px 10px; border-radius: 10px; margin-bottom: 12px; }
   </style>
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#0f2942" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Akiwa Laundry" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
 </head>
 <body>
   <header class="topbar">
@@ -578,6 +584,8 @@
         loadPricingEditor();
       }
     };
+  
+    if ('serviceWorker' in navigator) { navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {}); }
   </script>
 </body>
 </html>
