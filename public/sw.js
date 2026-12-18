@@ -1,5 +1,6 @@
-const CACHE_NAME = 'akiwa-laundry-v8';
+const CACHE_NAME = 'akiwa-laundry-v9';
 const SHELL_ASSETS = [
+  '/images/carpet-cleaning-akiwa.jpg',
   '/',
   '/index.html',
   '/admin.html',
