@@ -223,7 +223,8 @@
                 <input type="number" id="new-svc-wt" min="0" step="0.1" value="0" />
               </div>
             </div>
-            <button type="button" id="add-svc-btn" class="btn-secondary" style="width:100%; border-color:#16a34a; color:#166534; font-weight:700;">+ Add Service & Save</button>
+            <button type="button" id="add-svc-btn" class="btn-secondary" style="width:100%; margin-top:12px; padding:12px; border-color:#16a34a; color:#166534; font-weight:700;">+ Add Service & Save</button>
+            <div id="new-svc-status" style="display:none; margin-top:10px; padding:8px 10px; border-radius:8px; font-size:0.84rem; font-weight:600; line-height:1.4;"></div>
           </div>
 
             <div style="font-weight:700; font-size:0.9rem; margin:14px 0 8px; color:var(--blue-dark);">
@@ -590,27 +591,120 @@
     // add-svc-btn-listener
     (function wireAddServiceBtn() {
       const btn = document.getElementById('add-svc-btn');
-      if (!btn) return;
-      btn.addEventListener('click', () => {
-        const labelEl = document.getElementById('new-svc-label');
-        const priceEl = document.getElementById('new-svc-price');
-        const wtEl = document.getElementById('new-svc-wt');
+      const labelEl = document.getElementById('new-svc-label');
+      const priceEl = document.getElementById('new-svc-price');
+      const wtEl = document.getElementById('new-svc-wt');
+      const statusEl = document.getElementById('new-svc-status');
+      if (!btn || !labelEl || !priceEl || !wtEl) return;
+
+      function showStatus(msg, ok) {
+        if (!statusEl) return;
+        statusEl.textContent = msg;
+        statusEl.style.display = 'block';
+        statusEl.style.background = ok ? '#dcfce7' : '#fee2e2';
+        statusEl.style.color = ok ? '#166534' : '#991b1b';
+        statusEl.style.border = ok ? '1px solid #86efac' : '1px solid #fca5a5';
+      }
+
+      // Stop keyboard Enter inside these fields from firing form submits or clicking Add
+      [labelEl, priceEl, wtEl].forEach((el) => {
+        el.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            el.blur();
+          }
+        });
+      });
+
+      btn.addEventListener('click', async () => {
         const label = (labelEl.value || '').trim();
-        const price = Number(priceEl.value);
+        const rawPrice = (priceEl.value || '').trim();
+        const price = Number(rawPrice);
         const weightKg = Number(wtEl.value || 0);
-        if (!label) { alert('Enter a service or item name (e.g. Sofa - 1 Seater).'); return; }
-        if (priceEl.value === '' || Number.isNaN(price) || price < 0) { alert('Enter a valid price in Ksh.'); return; }
-        const slug = label.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'item';
-        const key = 'custom_' + slug + '_' + Date.now().toString(36).slice(-4);
-        if (!currentPricingCfg) currentPricingCfg = { items: [], areaItems: [] };
-        if (!Array.isArray(currentPricingCfg.items)) currentPricingCfg.items = [];
-        currentPricingCfg.items.push({ key, label, price, unit: 'Ksh ' + price, weightKg, custom: true });
-        labelEl.value = '';
-        priceEl.value = '';
-        wtEl.value = '0';
-        if (typeof window.renderAdminItemsList === 'function') window.renderAdminItemsList();
-        const form = document.getElementById('pricing-form');
-        if (form) form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+
+        if (!label) {
+          showStatus('Enter a service or item name first (e.g. Sofa - 1 Seater).', false);
+          return;
+        }
+        if (rawPrice === '' || Number.isNaN(price) || price < 0) {
+          showStatus('Enter a valid price in Ksh.', false);
+          return;
+        }
+
+        const existingItems = (currentPricingCfg && Array.isArray(currentPricingCfg.items))
+          ? currentPricingCfg.items
+          : [];
+        const dup = existingItems.some(
+          (it) => String(it.label || '').trim().toLowerCase() === label.toLowerCase()
+        );
+        if (dup) {
+          showStatus('"' + label + '" is already in the list above — edit its price or remove it first.', false);
+          return;
+        }
+
+        btn.disabled = true;
+        btn.textContent = 'Saving...';
+        showStatus('Saving "' + label + '" to database...', true);
+
+        try {
+          const itemsPayload = existingItems.map((it) => {
+            const pEl = document.getElementById('pr-item-price-' + it.key);
+            const wEl = document.getElementById('pr-item-wt-' + it.key);
+            return {
+              key: it.key,
+              label: it.label,
+              custom: Boolean(it.custom),
+              price: pEl ? Number(pEl.value) : Number(it.price || 0),
+              weightKg: wEl ? Number(wEl.value) : Number(it.weightKg || 0),
+            };
+          });
+
+          const slug = label.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'item';
+          const key = 'custom_' + slug + '_' + Date.now().toString(36).slice(-4);
+          itemsPayload.push({
+            key,
+            label,
+            custom: true,
+            price,
+            weightKg: Number.isNaN(weightKg) ? 0 : Math.max(0, weightKg),
+          });
+
+          const areaPayload = ((currentPricingCfg && currentPricingCfg.areaItems) || []).map((ar) => {
+            const aEl = document.getElementById('pr-area-price-' + ar.key);
+            return {
+              key: ar.key,
+              price: aEl ? Number(aEl.value) : Number(ar.price || 0),
+            };
+          });
+
+          const res = await fetch('/api/admin/pricing', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json', 'x-admin-pin': adminPin },
+            body: JSON.stringify({
+              regularPerKg: Number(document.getElementById('pr-regularPerKg').value),
+              ironingPerPiece: Number(document.getElementById('pr-ironingPerPiece').value),
+              freeDeliveryMinKg: Number(document.getElementById('pr-freeDeliveryMinKg').value),
+              smallOrderDeliveryFee: Number(document.getElementById('pr-smallOrderDeliveryFee').value),
+              freeIroning: document.getElementById('pr-freeIroning').checked,
+              items: itemsPayload,
+              areaItems: areaPayload,
+            }),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || 'Failed to save service');
+
+          currentPricingCfg = data.config;
+          if (typeof window.renderAdminItemsList === 'function') window.renderAdminItemsList();
+          labelEl.value = '';
+          priceEl.value = '';
+          wtEl.value = '0';
+          showStatus('✅ Saved "' + label + '" (Ksh ' + price + ') — now live on the customer site!', true);
+        } catch (err) {
+          showStatus('⚠️ ' + (err.message || 'Could not save service. Your text is still here.'), false);
+        } finally {
+          btn.disabled = false;
+          btn.textContent = '+ Add Service & Save';
+        }
       });
     })();
 </script>
