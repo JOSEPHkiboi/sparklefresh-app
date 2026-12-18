@@ -1,4 +1,4 @@
-const CACHE_NAME = 'akiwa-laundry-v1';
+const CACHE_NAME = 'akiwa-laundry-v2';
 const SHELL_ASSETS = [
   '/',
   '/index.html',
@@ -6,7 +6,8 @@ const SHELL_ASSETS = [
   '/manifest.json',
   '/icon-192.png',
   '/icon-512.png',
-  '/apple-touch-icon.png'
+  '/apple-touch-icon.png',
+  '/images/sofa-fumigation.png'
 ];
 
 self.addEventListener('install', (event) => {

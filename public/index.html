@@ -12,6 +12,10 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Akiwa Laundry" />
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+  <style>/* staff-topbar-fix */
+    header.topbar { display: flex !important; visibility: visible !important; opacity: 1 !important; position: relative; z-index: 50; }
+    header.topbar .admin-link { display: inline-flex !important; visibility: visible !important; opacity: 1 !important; }
+  </style>
 </head>
 <body>
   <header class="topbar">
@@ -112,6 +116,16 @@
           <p>Duvets (Ksh 600), bedsheets (Ksh 150), shoes (Ksh 200/pair), and deep carpet wash (Ksh 25/ft²) sanitized and sun-fresh.</p>
         </div>
       </article>
+        <article class="svc-card" id="svc-sofas-fumigation">
+          <div class="svc-media" style="height:auto; max-height:none; aspect-ratio:auto; background:#0f2942;">
+            <img src="/images/sofa-fumigation.png" alt="Sofas Cleaning and Fumigation" style="width:100%; height:auto; max-height:none; object-fit:contain; display:block;" />
+            <span class="svc-tag">Sofas • Fumigation</span>
+          </div>
+          <div class="svc-body">
+            <h4>Sofas Cleaning &amp; Fumigation</h4>
+            <p>Deep sofa shampoo &amp; extraction cleaning, disinfection, and fumigation for a fresh, germ-free and pest-free home. WhatsApp 0793 768 322 to book.</p>
+          </div>
+        </article>
     </section>
 
     <div class="section-head">
@@ -309,7 +323,8 @@
     <footer class="site-footer">
       <strong>AKIWA EXPRESS LAUNDRY</strong> • Open Daily 7:30 AM – 8:00 PM • WhatsApp & Calls: <strong>0793 768 322</strong><br/>
       Free Pick-Up & Delivery on 6+ kg regular wash.
-    </footer>
+      <div style="margin-top:8px;"><a href="/admin.html" style="color:#38bdf8; font-weight:700; text-decoration:none;">🔒 Staff &amp; Accounts Login</a></div>
+</footer>
   </main>
 
   <div class="sticky-bar" id="sticky-checkout">
@@ -322,6 +337,6 @@
     </div>
   </div>
 
-  <script src="/app.js?v=17"></script>
+  <script src="/app.js?v=18"></script>
 </body>
 </html>
