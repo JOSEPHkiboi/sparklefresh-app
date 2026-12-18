@@ -504,7 +504,7 @@
           if (!currentPricingCfg || !Array.isArray(currentPricingCfg.items)) return;
           currentPricingCfg.items = currentPricingCfg.items.filter((it) => it.key !== key);
           window.renderAdminItemsList();
-          document.getElementById('pricing-form').dispatchEvent(new Event('submit'));
+          document.getElementById('pricing-form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
         };
         window.renderAdminItemsList();
 
@@ -586,6 +586,33 @@
     };
   
     if ('serviceWorker' in navigator) { navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {}); }
-  </script>
+  
+    // add-svc-btn-listener
+    (function wireAddServiceBtn() {
+      const btn = document.getElementById('add-svc-btn');
+      if (!btn) return;
+      btn.addEventListener('click', () => {
+        const labelEl = document.getElementById('new-svc-label');
+        const priceEl = document.getElementById('new-svc-price');
+        const wtEl = document.getElementById('new-svc-wt');
+        const label = (labelEl.value || '').trim();
+        const price = Number(priceEl.value);
+        const weightKg = Number(wtEl.value || 0);
+        if (!label) { alert('Enter a service or item name (e.g. Sofa - 1 Seater).'); return; }
+        if (priceEl.value === '' || Number.isNaN(price) || price < 0) { alert('Enter a valid price in Ksh.'); return; }
+        const slug = label.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'item';
+        const key = 'custom_' + slug + '_' + Date.now().toString(36).slice(-4);
+        if (!currentPricingCfg) currentPricingCfg = { items: [], areaItems: [] };
+        if (!Array.isArray(currentPricingCfg.items)) currentPricingCfg.items = [];
+        currentPricingCfg.items.push({ key, label, price, unit: 'Ksh ' + price, weightKg, custom: true });
+        labelEl.value = '';
+        priceEl.value = '';
+        wtEl.value = '0';
+        if (typeof window.renderAdminItemsList === 'function') window.renderAdminItemsList();
+        const form = document.getElementById('pricing-form');
+        if (form) form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+      });
+    })();
+</script>
 </body>
 </html>

@@ -587,7 +587,7 @@ function mountTrackMpesa(order) {
   });
 }
 
-fetch('/api/config').then((r) => r.json()).then((data) => {
+fetch('/api/config?t=' + Date.now(), { cache: 'no-store' }).then((r) => r.json()).then((data) => {
   cfg = { ...cfg, ...data };
   renderCatalog();
   recalculate();
