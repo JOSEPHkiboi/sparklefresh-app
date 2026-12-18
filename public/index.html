@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AKIWA EXPRESS LAUNDRY | Wash, Steam Iron & Doorstep Delivery</title>
+  <title>Akiwa Express Laundry</title>
   <link rel="stylesheet" href="/styles.css" />
   <style>#res-whatsapp-preview, #wa-debug-url { display: none !important; }</style>
   <link rel="manifest" href="/manifest.json" />
@@ -13,29 +13,102 @@
   <meta name="apple-mobile-web-app-title" content="Akiwa Laundry" />
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
   <style>/* staff-topbar-fix */
-    html, body { overflow-x: clip !important; }
+    html, body {
+      overflow-x: clip !important;
+      transform: none !important;
+    }
+    body {
+      padding-top: 60px;
+    }
+    [id] {
+      scroll-margin-top: 72px;
+    }
     header.topbar {
       display: flex !important;
       visibility: visible !important;
       opacity: 1 !important;
-      position: sticky !important;
+      position: fixed !important;
       top: 0 !important;
       left: 0 !important;
       right: 0 !important;
       width: 100% !important;
+      max-width: none !important;
+      box-sizing: border-box !important;
+      flex-direction: row !important;
+      flex-wrap: nowrap !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      gap: 10px !important;
+      padding: 10px 14px !important;
+      margin: 0 !important;
       height: auto !important;
       max-height: none !important;
+      background: #0f2942 !important;
+      border-bottom: 1px solid rgba(56, 189, 248, 0.28) !important;
+      box-shadow: 0 2px 10px rgba(15, 41, 66, 0.25) !important;
       transform: none !important;
-      margin-top: 0 !important;
-      z-index: 1000 !important;
+      z-index: 9999 !important;
       overflow: visible !important;
+    }
+    header.topbar > :not(nav):not(.admin-link) {
+      min-width: 0 !important;
+      flex: 1 1 auto !important;
+    }
+    header.topbar h1,
+    header.topbar strong,
+    header.topbar .brand-name,
+    header.topbar .brand-title {
+      font-size: 0.92rem !important;
+      line-height: 1.15 !important;
+      margin: 0 !important;
+      color: #ffffff !important;
+      white-space: nowrap !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+    }
+    header.topbar #brand-subtitle {
+      font-size: 0.68rem !important;
+      line-height: 1.2 !important;
+      margin: 2px 0 0 !important;
+      color: #bae6fd !important;
+      white-space: nowrap !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+    }
+    header.topbar nav {
+      display: flex !important;
+      align-items: center !important;
+      gap: 8px !important;
+      flex: 0 0 auto !important;
+      flex-wrap: nowrap !important;
+      margin: 0 !important;
     }
     header.topbar .admin-link {
       display: inline-flex !important;
       visibility: visible !important;
       opacity: 1 !important;
       align-items: center !important;
+      gap: 4px !important;
+      margin-left: auto !important;
+      padding: 8px 12px !important;
+      border-radius: 999px !important;
+      background: #0284c7 !important;
+      color: #ffffff !important;
+      font-weight: 700 !important;
+      font-size: 0.78rem !important;
+      line-height: 1 !important;
+      text-decoration: none !important;
       white-space: nowrap !important;
+      flex-shrink: 0 !important;
+    }
+    header.topbar .admin-link::before {
+      content: "🔒";
+      font-size: 0.75rem;
+    }
+    @media (max-width: 640px) {
+      header.topbar nav a:not(.admin-link) {
+        display: none !important;
+      }
     }
   </style>
 </head>
@@ -64,7 +137,7 @@
   <section class="hero">
     <div class="hero-inner">
       <div>
-        <span class="hero-kicker">✨ Sparkle-Clean Wash & Steam Pressing</span>
+        <span class="hero-kicker">✨ Akiwa Express Laundry</span>
         <h2>Fresh, Crisp & Spotless Clothes — Delivered to Your Door.</h2>
         <p class="lead">
           Deep blue-water machine washing at <strong>Ksh 80/kg</strong>, crisp steam ironing, and careful suit & duvet care. Enjoy <strong>FREE Pick-Up & Delivery</strong> on 6+ kg loads.
@@ -72,7 +145,6 @@
         <div class="hero-ctas">
           <a href="#book-section" class="btn-hero">🧺 Calculate & Book Pickup</a>
           <a href="https://wa.me/254793768322" target="_blank" class="btn-hero-wa">📲 WhatsApp 0793 768 322</a>
-        <a id="hero-staff-login-btn" href="/admin.html" style="display:inline-flex; align-items:center; justify-content:center; gap:6px; margin-top:10px; padding:10px 18px; border-radius:12px; background:rgba(15,41,66,0.55); border:1px solid rgba(255,255,255,0.45); color:#ffffff; font-weight:700; font-size:0.9rem; text-decoration:none; width:fit-content;">🔒 Staff &amp; Accounts Login</a>
         </div>
       </div>
       <div class="hero-photo-frame">
@@ -373,6 +445,20 @@
     </div>
   </div>
 
-  <script src="/app.js?v=19"></script>
+  <script src="/app.js?v=20"></script>
+<script>
+    (function syncTopbarOffset() {
+      function apply() {
+        var tb = document.querySelector('header.topbar');
+        if (!tb) return;
+        var h = Math.ceil(tb.getBoundingClientRect().height);
+        document.body.style.paddingTop = (h >= 40 ? h : 60) + 'px';
+      }
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', apply);
+      else apply();
+      window.addEventListener('load', apply);
+      window.addEventListener('resize', apply);
+    })();
+  </script>
 </body>
 </html>
