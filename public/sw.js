@@ -1,4 +1,4 @@
-const CACHE_NAME = 'akiwa-laundry-v2';
+const CACHE_NAME = 'akiwa-laundry-v3';
 const SHELL_ASSETS = [
   '/',
   '/index.html',
