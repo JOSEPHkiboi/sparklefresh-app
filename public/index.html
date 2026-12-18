@@ -13,108 +13,58 @@
   <meta name="apple-mobile-web-app-title" content="Akiwa Laundry" />
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
   <style>/* staff-topbar-fix */
-    html, body {
-      overflow-x: clip !important;
-      transform: none !important;
-    }
-    body {
-      padding-top: 60px;
-    }
-    [id] {
-      scroll-margin-top: 72px;
-    }
+    html, body { overflow-x: clip !important; transform: none !important; }
+    body { padding-top: 60px; }
+    [id] { scroll-margin-top: 74px; }
     header.topbar {
-      display: flex !important;
-      visibility: visible !important;
-      opacity: 1 !important;
-      position: fixed !important;
-      top: 0 !important;
-      left: 0 !important;
-      right: 0 !important;
-      width: 100% !important;
-      max-width: none !important;
-      box-sizing: border-box !important;
-      flex-direction: row !important;
-      flex-wrap: nowrap !important;
-      align-items: center !important;
-      justify-content: space-between !important;
-      gap: 10px !important;
-      padding: 10px 14px !important;
-      margin: 0 !important;
-      height: auto !important;
-      max-height: none !important;
+      display: flex !important; visibility: visible !important; opacity: 1 !important;
+      position: fixed !important; top: 0 !important; left: 0 !important; right: 0 !important;
+      width: 100% !important; max-width: none !important; box-sizing: border-box !important;
+      padding: 10px 14px !important; margin: 0 !important;
       background: #0f2942 !important;
       border-bottom: 1px solid rgba(56, 189, 248, 0.28) !important;
       box-shadow: 0 2px 10px rgba(15, 41, 66, 0.25) !important;
-      transform: none !important;
       z-index: 9999 !important;
-      overflow: visible !important;
     }
-    header.topbar > :not(nav):not(.admin-link) {
-      min-width: 0 !important;
-      flex: 1 1 auto !important;
+    header.topbar .topbar-inner {
+      display: flex !important; visibility: visible !important; opacity: 1 !important;
+      flex-direction: row !important; flex-wrap: nowrap !important;
+      align-items: center !important; justify-content: space-between !important;
+      gap: 10px !important; width: 100% !important; max-width: 1120px !important;
+      margin: 0 auto !important; padding: 0 !important;
     }
-    header.topbar h1,
-    header.topbar strong,
-    header.topbar .brand-name,
-    header.topbar .brand-title {
-      font-size: 0.92rem !important;
-      line-height: 1.15 !important;
-      margin: 0 !important;
-      color: #ffffff !important;
-      white-space: nowrap !important;
-      overflow: hidden !important;
-      text-overflow: ellipsis !important;
+    header.topbar .brand { min-width: 0 !important; flex: 1 1 auto !important; }
+    header.topbar .brand h1 {
+      font-size: 0.92rem !important; line-height: 1.15 !important; margin: 0 !important;
+      color: #ffffff !important; white-space: nowrap !important;
+      overflow: hidden !important; text-overflow: ellipsis !important;
     }
+    header.topbar .brand h1 span { color: #38bdf8 !important; }
     header.topbar #brand-subtitle {
-      font-size: 0.68rem !important;
-      line-height: 1.2 !important;
-      margin: 2px 0 0 !important;
-      color: #bae6fd !important;
-      white-space: nowrap !important;
-      overflow: hidden !important;
-      text-overflow: ellipsis !important;
+      font-size: 0.68rem !important; line-height: 1.2 !important; margin: 2px 0 0 !important;
+      color: #bae6fd !important; white-space: nowrap !important;
+      overflow: hidden !important; text-overflow: ellipsis !important;
     }
-    header.topbar nav {
-      display: flex !important;
-      align-items: center !important;
-      gap: 8px !important;
-      flex: 0 0 auto !important;
-      flex-wrap: nowrap !important;
-      margin: 0 !important;
+    header.topbar .nav-actions {
+      display: flex !important; align-items: center !important; gap: 8px !important;
+      flex: 0 0 auto !important; flex-wrap: nowrap !important; margin: 0 !important;
     }
     header.topbar .admin-link {
-      display: inline-flex !important;
-      visibility: visible !important;
-      opacity: 1 !important;
-      align-items: center !important;
-      gap: 4px !important;
-      margin-left: auto !important;
-      padding: 8px 12px !important;
-      border-radius: 999px !important;
-      background: #0284c7 !important;
-      color: #ffffff !important;
-      font-weight: 700 !important;
-      font-size: 0.78rem !important;
-      line-height: 1 !important;
-      text-decoration: none !important;
-      white-space: nowrap !important;
-      flex-shrink: 0 !important;
+      display: inline-flex !important; visibility: visible !important; opacity: 1 !important;
+      align-items: center !important; gap: 4px !important; padding: 8px 12px !important;
+      border-radius: 999px !important; background: #0284c7 !important; color: #ffffff !important;
+      font-weight: 700 !important; font-size: 0.78rem !important; line-height: 1 !important;
+      text-decoration: none !important; white-space: nowrap !important; flex-shrink: 0 !important;
     }
-    header.topbar .admin-link::before {
-      content: "🔒";
-      font-size: 0.75rem;
-    }
+    header.topbar .admin-link::before { content: "🔒"; font-size: 0.75rem; }
     @media (max-width: 640px) {
-      header.topbar nav a:not(.admin-link) {
-        display: none !important;
-      }
+      header.topbar .nav-actions .nav-pill { display: none !important; }
     }
   </style>
 </head>
 <body>
   <header class="topbar">
-    <div class="topbar-inner" style="display:none;">
+    <div class="topbar-inner">
       <div class="brand">
         <h1>AKIWA <span>EXPRESS LAUNDRY</span></h1>
         <p id="brand-subtitle">Fast, Fresh & Spotless Care. • 0793 768 322</p>
@@ -445,7 +395,7 @@
     </div>
   </div>
 
-  <script src="/app.js?v=21"></script>
+  <script src="/app.js?v=22"></script>
 <script>
     (function syncTopbarOffset() {
       function apply() {
